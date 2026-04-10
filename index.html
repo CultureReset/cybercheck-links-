@@ -211,11 +211,16 @@
 
                 let html = '';
 
+                // Show business name
+                if (entity.name) {
+                    document.querySelector('.header h1').textContent = entity.name;
+                }
+
                 sections.forEach(sec => {
                     const secItems = sec.ungrouped_items || [];
                     if (secItems.length === 0) return;
 
-                    html += `<div class="menu-section"><h3 style="font-size:1.3rem;font-weight:600;margin-bottom:15px;margin-top:20px;color:#222;">${escapeHtml(sec.section_label)}</h3>`;
+                    html += `<div class="menu-section"><h2 class="category-title">${escapeHtml(sec.section_label)}</h2>`;
 
                     secItems.forEach(item => {
                         const price = item.price_numeric || 0;
