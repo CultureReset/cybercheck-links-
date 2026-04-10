@@ -187,7 +187,7 @@
     <script>
         // Use GCR API that serves data to both GCR and CyberCheck Links
         const API_BASE = 'https://cybercheck-api-database.vercel.app/api/gcr';
-        const SLUG = new URLSearchParams(window.location.search).get('slug') || 'icehouse-tap-room-gulf-shores';
+        const SLUG = new URLSearchParams(window.location.search).get('slug') || 'icehouse-tap-room';
 
         async function loadMenu() {
             const container = document.getElementById('menu-container');
@@ -200,21 +200,19 @@
                     throw new Error('Failed to load menu');
                 }
 
-                const { entity } = await response.json();
+                const data = await response.json();
+                const entity = data.entity;
+                const sections = data.sections || [];
 
-                if (!entity || !entity.menu) {
+                if (!entity || sections.length === 0) {
                     container.innerHTML = '<div class="empty">Data coming soon</div>';
                     return;
                 }
 
                 let html = '';
 
-                // Build menu from sections and items
-                const sections = entity.menu.sections || [];
-                const items = entity.menu.items || [];
-
                 sections.forEach(sec => {
-                    const secItems = items.filter(i => i.section_id === sec.id);
+                    const secItems = sec.ungrouped_items || [];
                     if (secItems.length === 0) return;
 
                     html += `<div class="menu-section"><h3 style="font-size:1.3rem;font-weight:600;margin-bottom:15px;margin-top:20px;color:#222;">${escapeHtml(sec.section_label)}</h3>`;
