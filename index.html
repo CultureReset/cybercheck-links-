@@ -138,20 +138,135 @@ h2{font-size:clamp(1.6rem,3.5vw,2.4rem);font-weight:900;letter-spacing:-0.3px;li
 .cta-section h2{font-size:clamp(1.8rem,4vw,2.8rem);font-weight:900;margin-bottom:16px;}
 .cta-section p{font-size:1rem;color:rgba(255,255,255,0.75);margin-bottom:32px;}
 
+/* ── Inline CTA banner ─────────────────────────────────────────── */
+.cta-banner{background:linear-gradient(135deg,#0b7a75,#065f5b);color:#fff;padding:40px 24px;text-align:center;margin:0;}
+.cta-banner h3{font-size:1.4rem;font-weight:900;margin-bottom:8px;}
+.cta-banner p{font-size:0.9rem;color:rgba(255,255,255,0.8);margin-bottom:20px;}
+.cta-float{display:inline-flex;align-items:center;gap:8px;background:#fff;color:#0b7a75;padding:12px 24px;border-radius:10px;font-weight:800;font-size:0.95rem;cursor:pointer;border:none;transition:transform .15s,box-shadow .15s;}
+.cta-float:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,0.2);}
+
+/* ── Modal overlay ─────────────────────────────────────────────── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:1000;align-items:center;justify-content:center;padding:20px;}
+.modal-overlay.open{display:flex;}
+.modal{background:#fff;border-radius:20px;width:100%;max-width:480px;overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,0.3);animation:modalIn .25s ease-out;}
+@keyframes modalIn{from{opacity:0;transform:translateY(20px) scale(0.97);}to{opacity:1;transform:none;}}
+.modal-header{background:linear-gradient(135deg,#0b7a75,#065f5b);padding:28px 28px 24px;color:#fff;position:relative;}
+.modal-header h3{font-size:1.3rem;font-weight:900;margin-bottom:6px;}
+.modal-header p{font-size:0.85rem;color:rgba(255,255,255,0.8);line-height:1.5;}
+.modal-close{position:absolute;top:16px;right:16px;background:rgba(255,255,255,0.15);border:none;color:#fff;width:32px;height:32px;border-radius:50%;font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;}
+.modal-close:hover{background:rgba(255,255,255,0.25);}
+.modal-body{padding:28px;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.form-group{margin-bottom:16px;}
+.form-group label{display:block;font-size:0.78rem;font-weight:700;color:#444;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.4px;}
+.form-group input,.form-group select{width:100%;padding:11px 14px;border:1.5px solid #e0e0e0;border-radius:9px;font-size:0.9rem;color:#111;transition:border-color .2s;background:#fff;}
+.form-group input:focus,.form-group select:focus{outline:none;border-color:#0b7a75;}
+.form-group input::placeholder{color:#aaa;}
+.check-group{display:flex;flex-direction:column;gap:10px;margin-bottom:20px;}
+.check-row{display:flex;align-items:flex-start;gap:10px;cursor:pointer;}
+.check-row input[type=checkbox]{width:18px;height:18px;accent-color:#0b7a75;flex-shrink:0;margin-top:1px;}
+.check-row span{font-size:0.85rem;color:#444;line-height:1.45;}
+.check-row strong{color:#111;}
+.form-submit{width:100%;padding:14px;background:#0b7a75;color:#fff;border:none;border-radius:10px;font-size:1rem;font-weight:800;cursor:pointer;transition:background .2s;}
+.form-submit:hover{background:#065f5b;}
+.form-submit:disabled{background:#aaa;cursor:not-allowed;}
+.form-note{font-size:0.75rem;color:#999;text-align:center;margin-top:12px;}
+.form-success{display:none;text-align:center;padding:20px 0;}
+.form-success .success-icon{font-size:3rem;margin-bottom:12px;}
+.form-success h4{font-size:1.2rem;font-weight:900;margin-bottom:8px;}
+.form-success p{font-size:0.88rem;color:#666;line-height:1.6;}
+
 @media(max-width:640px){
   .phone{width:260px;}
   .phone-screen{height:480px;}
   .stat{padding:20px 24px;}
   .nav-logo span{display:none;}
+  .form-row{grid-template-columns:1fr;}
 }
 </style>
 </head>
 <body>
 
+<!-- ── Lead capture modal ───────────────────────────────────────── -->
+<div class="modal-overlay" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <h3>Get Your Business Set Up</h3>
+      <p>Fill in your info and we'll get your daily update link and QR menu live — usually same day.</p>
+    </div>
+    <div class="modal-body">
+      <div id="form-wrap">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Business Name *</label>
+            <input type="text" id="f-biz" placeholder="The Shrimp Basket" required>
+          </div>
+          <div class="form-group">
+            <label>Your Name *</label>
+            <input type="text" id="f-name" placeholder="John Smith" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Phone Number *</label>
+            <input type="tel" id="f-phone" placeholder="+1 (850) 555-0100" required>
+          </div>
+          <div class="form-group">
+            <label>Business Type</label>
+            <select id="f-type">
+              <option value="">— Select —</option>
+              <option>Restaurant</option>
+              <option>Seafood / Fish Market</option>
+              <option>Bar / Tavern</option>
+              <option>Food Truck</option>
+              <option>Cafe / Coffee Shop</option>
+              <option>Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Website or Menu URL</label>
+          <input type="url" id="f-url" placeholder="https://yourbusiness.com/menu">
+        </div>
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="f-email" placeholder="you@yourbusiness.com">
+        </div>
+        <div class="check-group">
+          <label class="check-row">
+            <input type="checkbox" id="f-sms" checked>
+            <span><strong>Send me the daily update link by SMS</strong> — I want my menu updated automatically every morning</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="f-qr" checked>
+            <span><strong>Set up my QR menu</strong> — I want a scannable menu for my tables</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="f-ai">
+            <span><strong>AI menu setup</strong> — Build my full menu automatically from my website or a photo</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="f-terms" required>
+            <span>I agree to receive SMS messages from Gulf Coast Radar. Message & data rates may apply. Reply STOP to cancel.</span>
+          </label>
+        </div>
+        <button class="form-submit" onclick="submitForm()">🚀 Get Me Set Up</button>
+        <div class="form-note">We'll reach out within a few hours. No spam, ever.</div>
+      </div>
+      <div class="form-success" id="form-success">
+        <div class="success-icon">🎉</div>
+        <h4>You're on the list!</h4>
+        <p>We got your info and will reach out shortly to get your menu live.<br><br>In the meantime, check your phone — we may text you first.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Nav -->
 <nav class="nav">
   <div class="nav-logo">Gulf Coast <span>Radar</span></div>
-  <a href="#pricing" class="nav-cta">Get Started</a>
+  <button class="nav-cta" onclick="openModal('Nav')">Get Started</button>
 </nav>
 
 <!-- Hero -->
@@ -160,8 +275,8 @@ h2{font-size:clamp(1.6rem,3.5vw,2.4rem);font-weight:900;letter-spacing:-0.3px;li
   <h1>Your menu. Updated in <em>60 seconds</em>. From a text.</h1>
   <p class="hero-sub">One tap from their phone — prices, specials, catch of the day, happy hour all go live instantly on every platform.</p>
   <div class="hero-btns">
-    <a href="#demo" class="btn-primary">See How It Works</a>
-    <a href="#pricing" class="btn-outline">View Pricing</a>
+    <button class="btn-primary" onclick="openModal('Hero')">Get My Menu Live Today</button>
+    <a href="#demo" class="btn-outline">See How It Works</a>
   </div>
 </section>
 
@@ -200,6 +315,13 @@ h2{font-size:clamp(1.6rem,3.5vw,2.4rem);font-weight:900;letter-spacing:-0.3px;li
     </div>
   </div>
 </section>
+
+<!-- CTA Banner 1 — after problem -->
+<div class="cta-banner">
+  <h3>Sound familiar? We fixed it.</h3>
+  <p>Get your menu accurate, live, and updating itself — starting today.</p>
+  <button class="cta-float" onclick="openModal('Problem Banner')">✅ Get Set Up Free Today</button>
+</div>
 
 <!-- How it works -->
 <section class="section" id="demo">
@@ -347,6 +469,13 @@ h2{font-size:clamp(1.6rem,3.5vw,2.4rem);font-weight:900;letter-spacing:-0.3px;li
   </div>
 </section>
 
+<!-- CTA Banner 2 — after QR menu demo -->
+<div class="cta-banner">
+  <h3>Your QR menu could look like this.</h3>
+  <p>Custom colors, your branding, your actual menu — live today.</p>
+  <button class="cta-float" onclick="openModal('QR Banner')">📱 Get My QR Menu</button>
+</div>
+
 <!-- Features -->
 <section class="section section-dark">
   <div class="container">
@@ -367,6 +496,13 @@ h2{font-size:clamp(1.6rem,3.5vw,2.4rem);font-weight:900;letter-spacing:-0.3px;li
   </div>
 </section>
 
+<!-- CTA Banner 3 — after stats -->
+<div class="cta-banner" style="background:linear-gradient(135deg,#0f2027,#203a43);">
+  <h3>Stop losing customers to stale menus.</h3>
+  <p>60 seconds a day is all it takes. We handle everything else.</p>
+  <button class="cta-float" onclick="openModal('Stats Banner')">🚀 Start Today — No Contract</button>
+</div>
+
 <!-- Pricing -->
 <section class="section" id="pricing">
   <div class="container">
@@ -386,7 +522,7 @@ h2{font-size:clamp(1.6rem,3.5vw,2.4rem);font-weight:900;letter-spacing:-0.3px;li
   <div class="container-sm">
     <h2 id="cta-headline"></h2>
     <p id="cta-sub"></p>
-    <a href="#" class="btn-primary" id="cta-btn" style="font-size:1rem;padding:16px 36px;">Get Started Today</a>
+    <button class="btn-primary" id="cta-btn" onclick="openModal('Footer CTA')" style="font-size:1rem;padding:16px 36px;">Get Started Today</button>
   </div>
 </section>
 
@@ -534,16 +670,79 @@ document.getElementById('pricing-grid').innerHTML = CONFIG.plans.map(p =>
     <div class="pricing-price">${p.price}<span>${p.period}</span></div>
     <div class="pricing-desc">${p.desc}</div>
     <div class="pricing-features">${p.features.map(f => `<div class="pricing-feature">${f}</div>`).join('')}</div>
-    <a href="#" class="pricing-cta">${p.cta}</a>
+    <button class="pricing-cta" onclick="openModal('Pricing - ${p.name}')">${p.cta}</button>
   </div>`
 ).join('');
 
 // ── Populate CTA ───────────────────────────────────────────────────────────
 document.getElementById('cta-headline').textContent = CONFIG.cta.headline;
 document.getElementById('cta-sub').textContent      = CONFIG.cta.sub;
-const ctaBtn = document.getElementById('cta-btn');
-ctaBtn.textContent = CONFIG.cta.btnText;
-ctaBtn.href        = CONFIG.cta.btnUrl;
+document.getElementById('cta-btn').textContent      = CONFIG.cta.btnText;
+
+// ── Modal ───────────────────────────────────────────────────────────────────
+function openModal(source) {
+  document.getElementById('modal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  // track which CTA opened it (optional — useful for analytics later)
+  document.getElementById('modal').dataset.source = source || '';
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeModal();
+});
+
+async function submitForm() {
+  const biz   = document.getElementById('f-biz').value.trim();
+  const name  = document.getElementById('f-name').value.trim();
+  const phone = document.getElementById('f-phone').value.trim();
+  const terms = document.getElementById('f-terms').checked;
+
+  if (!biz)   { alert('Please enter your business name.'); return; }
+  if (!name)  { alert('Please enter your name.'); return; }
+  if (!phone) { alert('Please enter your phone number.'); return; }
+  if (!terms) { alert('Please agree to the SMS terms to continue.'); return; }
+
+  const btn = document.querySelector('.form-submit');
+  btn.disabled = true;
+  btn.textContent = 'Sending…';
+
+  const payload = {
+    business_name: biz,
+    contact_name:  name,
+    phone,
+    email:         document.getElementById('f-email').value.trim(),
+    website_url:   document.getElementById('f-url').value.trim(),
+    business_type: document.getElementById('f-type').value,
+    wants_sms:     document.getElementById('f-sms').checked,
+    wants_qr:      document.getElementById('f-qr').checked,
+    wants_ai:      document.getElementById('f-ai').checked,
+    source:        document.getElementById('modal').dataset.source || 'unknown',
+  };
+
+  try {
+    // ── POST to your API — wire this to a real endpoint later ──
+    // await fetch('https://cybercheck-api-database.vercel.app/api/leads', {
+    //   method: 'POST',
+    //   headers: { 'Content-Type': 'application/json' },
+    //   body: JSON.stringify(payload),
+    // });
+
+    // For now — log it and show success
+    console.log('Lead captured:', payload);
+
+    document.getElementById('form-wrap').style.display = 'none';
+    document.getElementById('form-success').style.display = 'block';
+  } catch(e) {
+    btn.disabled = false;
+    btn.textContent = '🚀 Get Me Set Up';
+    alert('Something went wrong — please try again or call us directly.');
+  }
+}
 </script>
 </body>
 </html>
