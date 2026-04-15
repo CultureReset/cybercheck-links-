@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Menu</title>
+<style>
+/* ── Theme variables — Grok writes only these to customize ─────────────── */
+:root {
+  --bg:           #ffffff;
+  --surface:      #f7f7f7;
+  --surface2:     #efefef;
+  --primary:      #0b7a75;
+  --primary-dark: #065f5b;
+  --accent:       #f0a500;
+  --accent-light: #fff8e6;
+  --text:         #111111;
+  --text-muted:   #777777;
+  --text-light:   #aaaaaa;
+  --border:       #eeeeee;
+  --special-bg:   #fffbf0;
+  --special-border: #f0a500;
+  --hh-bg:        #f0fdf4;
+  --hh-border:    #16a34a;
+  --hh-text:      #15803d;
+  --catch-bg:     #eff6ff;
+  --catch-border: #2563eb;
+  --catch-text:   #1d4ed8;
+  --hero-height:  220px;
+  --radius:       12px;
+  --font:         -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+body {
+  font-family: var(--font);
+  background: var(--surface);
+  color: var(--text);
+  min-height: 100vh;
+  padding-bottom: 60px;
+}
+
+/* ── Hero ──────────────────────────────────────────────────────────────── */
+.hero {
+  width: 100%;
+  height: var(--hero-height);
+  object-fit: cover;
+  display: block;
+  background: var(--primary-dark);
+}
+.hero-placeholder {
+  width: 100%;
+  height: var(--hero-height);
+  background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 56px;
+}
+
+/* ── Business header ───────────────────────────────────────────────────── */
+.biz-header {
+  background: var(--bg);
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.biz-name {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.2;
+}
+.biz-sub {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+.biz-badges {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+.badge-hh   { background: var(--hh-bg);    color: var(--hh-text);    border: 1px solid var(--hh-border); }
+.badge-spec { background: var(--accent-light); color: #92400e; border: 1px solid var(--accent); }
+
+/* ── Sticky nav tabs (sections) ────────────────────────────────────────── */
+.nav-tabs {
+  display: flex;
+  overflow-x: auto;
+  background: var(--bg);
+  border-bottom: 2px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  scrollbar-width: none;
+}
+.nav-tabs::-webkit-scrollbar { display: none; }
+.nav-tab {
+  flex-shrink: 0;
+  padding: 11px 16px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  transition: color 0.15s;
+}
+.nav-tab.active {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+}
+
+/* ── Sections ──────────────────────────────────────────────────────────── */
+.section-wrap {
+  padding: 14px 14px 0;
+}
+.section-card {
+  background: var(--bg);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+  margin-bottom: 14px;
+}
+.section-card.specials {
+  border: 2px solid var(--special-border);
+  background: var(--special-bg);
+}
+.section-card.happyhour {
+  border: 2px solid var(--hh-border);
+  background: var(--hh-bg);
+}
+.section-card.catch {
+  border: 2px solid var(--catch-border);
+  background: var(--catch-bg);
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.section-card.specials .section-head { border-bottom-color: #fde68a; }
+.section-card.happyhour .section-head { border-bottom-color: #bbf7d0; }
+.section-card.catch .section-head { border-bottom-color: #bfdbfe; }
+
+.section-title {
+  font-size: 0.9rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text);
+}
+.section-card.specials .section-title { color: #92400e; }
+.section-card.happyhour .section-title { color: var(--hh-text); }
+.section-card.catch .section-title { color: var(--catch-text); }
+
+.section-now {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--primary);
+  color: #fff;
+  letter-spacing: 0.4px;
+}
+.section-card.specials .section-now { background: var(--accent); }
+.section-card.happyhour .section-now { background: var(--hh-border); }
+
+/* ── Menu items ────────────────────────────────────────────────────────── */
+.menu-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.menu-item:last-child { border-bottom: none; }
+
+.item-img {
+  width: 72px;
+  height: 72px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--surface2);
+}
+.item-body { flex: 1; min-width: 0; }
+.item-name {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.3;
+}
+.item-desc {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 3px;
+  line-height: 1.45;
+}
+.item-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+.item-price {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--primary);
+}
+.item-price-strike {
+  font-size: 0.78rem;
+  color: var(--text-light);
+  text-decoration: line-through;
+  margin-right: 4px;
+}
+.badge-market {
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: var(--catch-bg);
+  color: var(--catch-text);
+  border: 1px solid var(--catch-border);
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+.badge-soldout {
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fca5a5;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+/* ── Special cards (larger image treatment) ────────────────────────────── */
+.special-item {
+  display: flex;
+  flex-direction: column;
+}
+.special-img {
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+  background: var(--surface2);
+}
+.special-body {
+  padding: 12px 16px 14px;
+}
+.special-name {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--text);
+}
+.special-discount {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #92400e;
+  background: var(--accent-light);
+  border: 1px solid var(--accent);
+  padding: 2px 10px;
+  border-radius: 10px;
+}
+.special-desc {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin-top: 6px;
+  line-height: 1.45;
+}
+.special-days {
+  font-size: 0.75rem;
+  color: var(--text-light);
+  margin-top: 5px;
+}
+
+/* ── Events ────────────────────────────────────────────────────────────── */
+.event-item {
+  display: flex;
+  gap: 12px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--border);
+  align-items: flex-start;
+}
+.event-item:last-child { border-bottom: none; }
+.event-date-box {
+  flex-shrink: 0;
+  width: 44px;
+  text-align: center;
+  background: var(--primary);
+  color: #fff;
+  border-radius: 8px;
+  padding: 6px 4px;
+}
+.event-month { font-size: 0.6rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+.event-day { font-size: 1.3rem; font-weight: 800; line-height: 1; }
+.event-body { flex: 1; min-width: 0; }
+.event-name { font-size: 0.92rem; font-weight: 700; }
+.event-desc { font-size: 0.78rem; color: var(--text-muted); margin-top: 3px; }
+.event-time { font-size: 0.75rem; color: var(--text-light); margin-top: 4px; }
+.event-img {
+  width: 60px;
+  height: 60px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+/* ── HH items ──────────────────────────────────────────────────────────── */
+.hh-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.hh-item:last-child { border-bottom: none; }
+.hh-item-img {
+  width: 56px;
+  height: 56px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--surface2);
+}
+.hh-item-body { flex: 1; min-width: 0; }
+.hh-item-name { font-size: 0.9rem; font-weight: 700; }
+.hh-item-desc { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
+.hh-prices {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+.hh-price-now { font-size: 0.92rem; font-weight: 800; color: var(--hh-text); }
+.hh-price-reg { font-size: 0.75rem; color: var(--text-light); text-decoration: line-through; }
+
+/* ── Empty / loading / error ───────────────────────────────────────────── */
+.state-msg {
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+.spinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid var(--border);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  margin: 0 auto 14px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Footer ────────────────────────────────────────────────────────────── */
+.menu-footer {
+  text-align: center;
+  padding: 24px 20px;
+  font-size: 0.75rem;
+  color: var(--text-light);
+}
+.menu-footer a { color: var(--primary); text-decoration: none; }
+
+@media (max-width: 400px) {
+  .item-img { width: 60px; height: 60px; }
+  .biz-name { font-size: 1.3rem; }
+}
+</style>
+</head>
+<body>
+
+<div id="hero-wrap"></div>
+<div id="header-wrap"></div>
+<div id="tabs-wrap"></div>
+<div id="content-wrap"><div class="state-msg"><div class="spinner"></div>Loading menu…</div></div>
+<div class="menu-footer">Powered by <a href="https://gulfcoastradar.com" target="_blank">Gulf Coast Radar</a></div>
+
+<script>
+// ─────────────────────────────────────────────────────────────────────────────
+// Config
+// ─────────────────────────────────────────────────────────────────────────────
+const API = 'https://cybercheck-api-database.vercel.app';
+const params = new URLSearchParams(window.location.search);
+const TOKEN  = params.get('token');
+const SLUG   = params.get('slug');
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Theme — apply CSS variables from entity.qr_theme JSON
+// ─────────────────────────────────────────────────────────────────────────────
+function applyTheme(theme) {
+  if (!theme || typeof theme !== 'object') return;
+  const root = document.documentElement;
+  const map = {
+    bg: '--bg', surface: '--surface', surface2: '--surface2',
+    primary: '--primary', primary_dark: '--primary-dark',
+    accent: '--accent', accent_light: '--accent-light',
+    text: '--text', text_muted: '--text-muted', text_light: '--text-light',
+    border: '--border', font: '--font',
+    special_bg: '--special-bg', special_border: '--special-border',
+    hh_bg: '--hh-bg', hh_border: '--hh-border', hh_text: '--hh-text',
+    catch_bg: '--catch-bg', catch_border: '--catch-border', catch_text: '--catch-text',
+    hero_height: '--hero-height', radius: '--radius',
+  };
+  Object.entries(map).forEach(([key, cssVar]) => {
+    if (theme[key]) root.style.setProperty(cssVar, theme[key]);
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Fetch data
+// ─────────────────────────────────────────────────────────────────────────────
+async function fetchData() {
+  if (TOKEN) {
+    const r = await fetch(`${API}/update/${TOKEN}/data`);
+    if (!r.ok) throw new Error('Invalid link');
+    return await r.json();
+  }
+  if (SLUG) {
+    const r = await fetch(`${API}/api/gcr/entity/${encodeURIComponent(SLUG)}`);
+    if (!r.ok) throw new Error('Business not found');
+    const d = await r.json();
+    // normalize to same shape as token/data response
+    return {
+      entity: d.entity,
+      specials: d.specials || [],
+      menu_sections: d.menu_sections || [],
+      menu_items: d.menu_items || [],
+      drink_sections: d.drink_sections || [],
+      drink_items: d.drink_items || [],
+      hh_sections: d.hh_sections || [],
+      hh_items: d.hh_items || [],
+      events: d.events || [],
+      photos: d.photos || [],
+    };
+  }
+  throw new Error('No slug or token in URL');
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Helpers
+// ─────────────────────────────────────────────────────────────────────────────
+function esc(s) {
+  if (!s) return '';
+  const d = document.createElement('div');
+  d.textContent = String(s);
+  return d.innerHTML;
+}
+
+function fmtPrice(price, priceText) {
+  if (priceText) return esc(priceText);
+  if (price != null && price !== '') return '$' + parseFloat(price).toFixed(2);
+  return '';
+}
+
+function parseTimeToHour(t) {
+  if (!t) return null;
+  const m = t.match(/(\d+):?(\d*)\s*(AM|PM)?/i);
+  if (!m) return null;
+  let h = parseInt(m[1]), min = parseInt(m[2] || '0');
+  const ap = (m[3] || '').toUpperCase();
+  if (ap === 'PM' && h < 12) h += 12;
+  if (ap === 'AM' && h === 12) h = 0;
+  return h + min / 60;
+}
+
+function isHHActive(entity) {
+  if (!entity.hh_days || !entity.hh_start || !entity.hh_end) return false;
+  const now = new Date();
+  const dayName = now.toLocaleDateString('en-US', { weekday: 'long' });
+  const days = entity.hh_days.split(',').map(d => d.trim().toLowerCase());
+  if (!days.some(d => dayName.toLowerCase().startsWith(d.toLowerCase().substring(0, 3)))) return false;
+  const h = now.getHours() + now.getMinutes() / 60;
+  const start = parseTimeToHour(entity.hh_start);
+  const end   = parseTimeToHour(entity.hh_end);
+  return start != null && end != null && h >= start && h < end;
+}
+
+function imgTag(url, cls, alt) {
+  if (!url) return '';
+  return `<img class="${cls}" src="${url.replace(/"/g,'&quot;')}" alt="${esc(alt || '')}" loading="lazy" onerror="this.style.display='none'">`;
+}
+
+function fmtEventDate(dateStr) {
+  if (!dateStr) return { month: '', day: '' };
+  const d = new Date(dateStr + 'T12:00:00');
+  return {
+    month: d.toLocaleDateString('en-US', { month: 'short' }),
+    day:   d.getDate()
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Render sections
+// ─────────────────────────────────────────────────────────────────────────────
+function renderSpecials(specials) {
+  if (!specials.length) return '';
+  const items = specials.map(s => {
+    let html = '<div class="special-item">';
+    if (s.image_url) html += imgTag(s.image_url, 'special-img', s.special_name);
+    html += '<div class="special-body">';
+    html += `<div class="special-name">${esc(s.special_name)}</div>`;
+    if (s.discount_text) html += `<span class="special-discount">${esc(s.discount_text)}</span>`;
+    if (s.description)   html += `<div class="special-desc">${esc(s.description)}</div>`;
+    if (s.days)          html += `<div class="special-days">📅 ${esc(s.days)}</div>`;
+    html += '</div></div>';
+    return html;
+  }).join('<div style="height:1px;background:var(--border);"></div>');
+
+  return `<div class="section-card specials" id="tab-specials">
+    <div class="section-head">
+      <div class="section-title">🔥 Today's Specials</div>
+      <span class="section-now">LIVE</span>
+    </div>
+    ${items}
+  </div>`;
+}
+
+function renderMenuSections(sections, items) {
+  if (!sections.length && !items.length) return '';
+  let html = '';
+
+  // Group items by section
+  const bySection = {};
+  items.forEach(item => {
+    const sid = item.menu_section_id || '__none__';
+    if (!bySection[sid]) bySection[sid] = [];
+    bySection[sid].push(item);
+  });
+
+  sections.forEach(sec => {
+    const secItems = (bySection[sec.id] || []).filter(i => i.is_available !== false);
+    if (!secItems.length) return;
+    const isCatch = sec.section_name === 'Catch of the Day';
+    const cls = isCatch ? 'section-card catch' : 'section-card';
+    const icon = isCatch ? '🎣 ' : '';
+
+    html += `<div class="${cls}" id="tab-menu-${sec.id}">
+      <div class="section-head">
+        <div class="section-title">${icon}${esc(sec.section_name)}</div>
+        ${isCatch ? '<span class="section-now">TODAY</span>' : ''}
+      </div>`;
+
+    secItems.forEach(item => {
+      html += `<div class="menu-item">`;
+      if (item.image_url) html += imgTag(item.image_url, 'item-img', item.item_name);
+      html += `<div class="item-body">
+        <div class="item-name">${esc(item.item_name)}</div>
+        ${item.description ? `<div class="item-desc">${esc(item.description)}</div>` : ''}
+        <div class="item-footer">`;
+      if (item.is_market_price) {
+        html += '<span class="badge-market">Market Price</span>';
+      } else {
+        const p = fmtPrice(item.price, item.price_text);
+        if (p) html += `<span class="item-price">${p}</span>`;
+      }
+      html += '</div></div></div>';
+    });
+
+    // Unsectioned items
+    if (sec === sections[0] && bySection['__none__']) {
+      bySection['__none__'].filter(i => i.is_available !== false).forEach(item => {
+        html += `<div class="menu-item">`;
+        if (item.image_url) html += imgTag(item.image_url, 'item-img', item.item_name);
+        html += `<div class="item-body">
+          <div class="item-name">${esc(item.item_name)}</div>
+          ${item.description ? `<div class="item-desc">${esc(item.description)}</div>` : ''}
+          <div class="item-footer">
+            ${fmtPrice(item.price, item.price_text) ? `<span class="item-price">${fmtPrice(item.price, item.price_text)}</span>` : ''}
+          </div>
+        </div></div>`;
+      });
+    }
+
+    html += '</div>';
+  });
+
+  return html;
+}
+
+function renderDrinks(sections, items) {
+  if (!items.length) return '';
+  const bySection = {};
+  items.forEach(i => {
+    const sid = i.drink_section_id || '__none__';
+    if (!bySection[sid]) bySection[sid] = [];
+    bySection[sid].push(i);
+  });
+
+  let html = '';
+  const allSections = sections.length ? sections : [{ id: '__none__', section_name: 'Drinks' }];
+
+  allSections.forEach(sec => {
+    const secItems = (bySection[sec.id] || []).filter(i => i.is_available !== false);
+    if (!secItems.length) return;
+    html += `<div class="section-card" id="tab-drinks-${sec.id}">
+      <div class="section-head"><div class="section-title">🍹 ${esc(sec.section_name)}</div></div>`;
+    secItems.forEach(item => {
+      html += `<div class="menu-item">`;
+      if (item.image_url) html += imgTag(item.image_url, 'item-img', item.item_name);
+      html += `<div class="item-body">
+        <div class="item-name">${esc(item.item_name)}</div>
+        ${item.description ? `<div class="item-desc">${esc(item.description)}</div>` : ''}
+        <div class="item-footer">
+          ${fmtPrice(item.price, item.price_text) ? `<span class="item-price">${fmtPrice(item.price, item.price_text)}</span>` : ''}
+        </div>
+      </div></div>`;
+    });
+    html += '</div>';
+  });
+
+  return html;
+}
+
+function renderHappyHour(entity, hhSections, hhItems, isActive) {
+  if (!hhItems.length && !entity.hh_description) return '';
+  let html = `<div class="section-card happyhour" id="tab-hh">
+    <div class="section-head">
+      <div class="section-title">🍺 Happy Hour</div>
+      ${isActive ? '<span class="section-now">NOW</span>' : ''}
+    </div>`;
+
+  if (entity.hh_days || entity.hh_start) {
+    html += `<div style="padding:10px 16px;font-size:0.8rem;color:var(--hh-text);font-weight:600;border-bottom:1px solid var(--border);">
+      ⏰ ${esc(entity.hh_days || '')} ${entity.hh_start ? esc(entity.hh_start) + ' – ' + esc(entity.hh_end || '') : ''}
+    </div>`;
+  }
+  if (entity.hh_description) {
+    html += `<div style="padding:10px 16px;font-size:0.82rem;color:var(--text-muted);border-bottom:1px solid var(--border);">${esc(entity.hh_description)}</div>`;
+  }
+
+  hhItems.forEach(item => {
+    html += `<div class="hh-item">`;
+    if (item.image_url) html += imgTag(item.image_url, 'hh-item-img', item.item_name);
+    html += `<div class="hh-item-body">
+      <div class="hh-item-name">${esc(item.item_name)}</div>
+      ${item.description ? `<div class="hh-item-desc">${esc(item.description)}</div>` : ''}
+    </div>
+    <div class="hh-prices">`;
+    if (item.hh_price != null) html += `<div class="hh-price-now">$${parseFloat(item.hh_price).toFixed(2)}</div>`;
+    if (item.regular_price != null) html += `<div class="hh-price-reg">$${parseFloat(item.regular_price).toFixed(2)}</div>`;
+    if (item.price_text && !item.hh_price) html += `<div class="hh-price-now">${esc(item.price_text)}</div>`;
+    html += '</div></div>';
+  });
+
+  html += '</div>';
+  return html;
+}
+
+function renderEvents(events) {
+  if (!events.length) return '';
+  const items = events.map(ev => {
+    const { month, day } = fmtEventDate(ev.event_date);
+    return `<div class="event-item">
+      <div class="event-date-box">
+        <div class="event-month">${month}</div>
+        <div class="event-day">${day}</div>
+      </div>
+      <div class="event-body">
+        <div class="event-name">${esc(ev.event_name)}</div>
+        ${ev.description ? `<div class="event-desc">${esc(ev.description)}</div>` : ''}
+        ${ev.start_time ? `<div class="event-time">⏰ ${esc(ev.start_time)}${ev.end_time ? ' – ' + esc(ev.end_time) : ''}</div>` : ''}
+        ${ev.cover_charge ? `<div class="event-time">🎟 ${esc(ev.cover_charge)}</div>` : ''}
+      </div>
+      ${ev.image_url ? imgTag(ev.image_url, 'event-img', ev.event_name) : ''}
+    </div>`;
+  }).join('');
+
+  return `<div class="section-card" id="tab-events">
+    <div class="section-head"><div class="section-title">🎉 Events</div></div>
+    ${items}
+  </div>`;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Nav tabs
+// ─────────────────────────────────────────────────────────────────────────────
+function buildTabs(tabs) {
+  if (tabs.length < 2) return;
+  const wrap = document.getElementById('tabs-wrap');
+  wrap.innerHTML = '<div class="nav-tabs">' +
+    tabs.map((t, i) =>
+      `<div class="nav-tab${i === 0 ? ' active' : ''}" onclick="scrollToSection('${t.id}',this)">${t.label}</div>`
+    ).join('') + '</div>';
+}
+
+function scrollToSection(id, el) {
+  const target = document.getElementById(id);
+  if (!target) return;
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  const offset = document.getElementById('tabs-wrap').offsetHeight + 4;
+  const top = target.getBoundingClientRect().top + window.scrollY - offset;
+  window.scrollTo({ top, behavior: 'smooth' });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Main render
+// ─────────────────────────────────────────────────────────────────────────────
+async function render() {
+  const contentWrap = document.getElementById('content-wrap');
+  try {
+    const d = await fetchData();
+    const entity = d.entity || {};
+
+    // Apply custom theme if set
+    if (entity.qr_theme) {
+      try { applyTheme(typeof entity.qr_theme === 'string' ? JSON.parse(entity.qr_theme) : entity.qr_theme); }
+      catch(e) {}
+    }
+
+    // Page title
+    document.title = entity.name ? entity.name + ' — Menu' : 'Menu';
+
+    // Hero
+    const heroWrap = document.getElementById('hero-wrap');
+    const heroUrl  = entity.hero_image_url || (d.photos && d.photos[0] && d.photos[0].image_url);
+    heroWrap.innerHTML = heroUrl
+      ? `<img class="hero" src="${heroUrl.replace(/"/g,'&quot;')}" alt="${esc(entity.name)}">`
+      : `<div class="hero-placeholder">${esc(entity.icon || '🍽️')}</div>`;
+
+    // Header
+    const hhActive = isHHActive(entity);
+    const hasSpec  = (d.specials || []).length > 0;
+    document.getElementById('header-wrap').innerHTML = `
+      <div class="biz-header">
+        <div class="biz-name">${esc(entity.name || 'Menu')}</div>
+        ${entity.description ? `<div class="biz-sub">${esc(entity.description)}</div>` : ''}
+        <div class="biz-badges">
+          ${hhActive ? '<span class="badge badge-hh">🍺 Happy Hour Now</span>' : ''}
+          ${hasSpec  ? '<span class="badge badge-spec">🔥 Specials Today</span>' : ''}
+        </div>
+      </div>`;
+
+    // Build content blocks
+    const blocks = [];
+    const tabs   = [];
+
+    const speciHtml = renderSpecials(d.specials || []);
+    if (speciHtml) { blocks.push(speciHtml); tabs.push({ id: 'tab-specials', label: '🔥 Specials' }); }
+
+    // Happy hour pinned to top if active
+    const hhHtml = renderHappyHour(entity, d.hh_sections || [], d.hh_items || [], hhActive);
+    if (hhActive && hhHtml) { blocks.push(hhHtml); tabs.push({ id: 'tab-hh', label: '🍺 Happy Hour' }); }
+
+    const menuHtml = renderMenuSections(d.menu_sections || [], d.menu_items || []);
+    if (menuHtml) { blocks.push(menuHtml); tabs.push({ id: `tab-menu-${(d.menu_sections||[])[0]?.id || 0}`, label: '🍽️ Menu' }); }
+
+    const drinkHtml = renderDrinks(d.drink_sections || [], d.drink_items || []);
+    if (drinkHtml) { blocks.push(drinkHtml); tabs.push({ id: `tab-drinks-${(d.drink_sections||[])[0]?.id || '__none__'}`, label: '🍹 Drinks' }); }
+
+    // Happy hour at bottom if not active
+    if (!hhActive && hhHtml) { blocks.push(hhHtml); tabs.push({ id: 'tab-hh', label: '🍺 Happy Hour' }); }
+
+    const evHtml = renderEvents(d.events || []);
+    if (evHtml) { blocks.push(evHtml); tabs.push({ id: 'tab-events', label: '🎉 Events' }); }
+
+    if (!blocks.length) {
+      contentWrap.innerHTML = '<div class="state-msg">Menu coming soon</div>';
+      return;
+    }
+
+    buildTabs(tabs);
+    contentWrap.innerHTML = '<div class="section-wrap">' + blocks.join('') + '</div>';
+
+  } catch (err) {
+    contentWrap.innerHTML = `<div class="state-msg">Could not load menu.<br><small>${esc(err.message)}</small></div>`;
+  }
+}
+
+render();
+</script>
+</body>
+</html>
