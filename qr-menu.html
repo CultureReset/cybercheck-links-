@@ -440,15 +440,16 @@ async function fetchData() {
     if (!r.ok) throw new Error('Business not found');
     const d = await r.json();
     // normalize to same shape as token/data response
+    // API returns nested: menu.sections, menu.items, drinks.sections, drinks.items, happy_hour.sections, happy_hour.items
     return {
       entity: d.entity,
       specials: d.specials || [],
-      menu_sections: d.menu_sections || [],
-      menu_items: d.menu_items || [],
-      drink_sections: d.drink_sections || [],
-      drink_items: d.drink_items || [],
-      hh_sections: d.hh_sections || [],
-      hh_items: d.hh_items || [],
+      menu_sections: (d.menu && d.menu.sections) || [],
+      menu_items: (d.menu && d.menu.items) || [],
+      drink_sections: (d.drinks && d.drinks.sections) || [],
+      drink_items: (d.drinks && d.drinks.items) || [],
+      hh_sections: (d.happy_hour && d.happy_hour.sections) || [],
+      hh_items: (d.happy_hour && d.happy_hour.items) || [],
       events: d.events || [],
       photos: d.photos || [],
     };
