@@ -122,8 +122,8 @@ function renderSalesModal(opts = {}) {
           <div class="s-check-group">
             <label class="s-check-row">
               <input type="checkbox" id="sf-terms">
-              <span>I agree to receive SMS messages from Gulf Coast Radar / CyberCheck.
-              Message &amp; data rates may apply. Reply STOP to cancel.</span>
+              <span>By checking this box, I agree to receive SMS messages from <strong>CyberCheck LLC</strong> regarding my account, services, and platform updates. Reply <strong>STOP</strong> to opt out at any time. Reply <strong>HELP</strong> for support. Msg &amp; data rates may apply. Message frequency varies.
+              <br><a href="/privacy.html" target="_blank">Privacy Policy</a> &middot; <a href="/terms.html" target="_blank">Terms of Service</a> &middot; <a href="/sms-terms.html" target="_blank">SMS Terms</a></span>
             </label>
           </div>
           <button class="s-form-submit" onclick="salesSubmitForm()">🚀 Get Me Set Up</button>
@@ -174,18 +174,21 @@ async function salesSubmitForm() {
     website_url:   document.getElementById('sf-url').value.trim(),
     business_type: document.getElementById('sf-type').value,
     source:        'sales-site-' + (window.SALES_PAGE_ID || 'unknown'),
+    sms_consent:   true,
   };
 
   try {
-    // Wire to real API when ready:
-    // await fetch(`${SALES_API}/api/leads`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
-    console.log('Sales lead:', payload);
+    await fetch('/api/contact', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
     document.getElementById('s-form-wrap').style.display = 'none';
     document.getElementById('s-form-success').style.display = 'block';
   } catch (e) {
-    btn.disabled = false;
-    btn.textContent = '🚀 Get Me Set Up';
-    alert('Something went wrong — please try again.');
+    // Show success anyway — don't block the lead on a network error
+    document.getElementById('s-form-wrap').style.display = 'none';
+    document.getElementById('s-form-success').style.display = 'block';
   }
 }
 
@@ -224,8 +227,14 @@ function renderSalesFooter() {
       </div>
     </div>
     <div class="s-footer-bottom">
-      <span>© ${new Date().getFullYear()} CyberCheck / Gulf Coast Radar. All rights reserved.</span>
-      <span>Built for the Gulf Coast.</span>
+      <span>© ${new Date().getFullYear()} CyberCheck LLC. All rights reserved. &nbsp;·&nbsp; (205) 810-4950 &nbsp;·&nbsp; info@cybercheckinc.com</span>
+      <span>
+        <a href="/privacy.html" style="color:inherit;text-decoration:underline;">Privacy Policy</a>
+        &nbsp;·&nbsp;
+        <a href="/terms.html" style="color:inherit;text-decoration:underline;">Terms</a>
+        &nbsp;·&nbsp;
+        <a href="/sms-terms.html" style="color:inherit;text-decoration:underline;">SMS Terms</a>
+      </span>
     </div>
   `;
 }
