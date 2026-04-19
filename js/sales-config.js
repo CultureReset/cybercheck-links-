@@ -49,7 +49,10 @@ function renderSalesNav(activeLabel) {
   const el = document.getElementById('s-nav');
   if (!el) return;
   el.innerHTML = `
-    <a href="/index.html" class="s-nav-logo">Cyber<span>Check</span></a>
+    <a href="/index.html" class="s-nav-logo" style="display:flex;align-items:center;gap:10px;">
+        <img src="/img/cybercheck-logo.jpg" alt="CyberCheck" style="height:38px;width:38px;border-radius:50%;object-fit:cover;">
+        <span>Cyber<span style="color:var(--primary2)">Check</span></span>
+      </a>
     <div class="s-nav-links" id="s-nav-links">
       ${SALES_NAV_LINKS.map(l =>
         `<a href="${l.href}" class="s-nav-link${l.label === activeLabel ? ' active' : ''}">${l.label}</a>`
