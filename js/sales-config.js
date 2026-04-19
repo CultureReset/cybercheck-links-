@@ -50,7 +50,7 @@ function renderSalesNav(activeLabel) {
   if (!el) return;
   el.innerHTML = `
     <a href="/index.html" class="s-nav-logo" style="display:flex;align-items:center;gap:10px;">
-        <img src="/img/cybercheck-logo.jpg" alt="CyberCheck" style="height:38px;width:38px;border-radius:50%;object-fit:cover;">
+        <img src="/img/cybercheck-logo.jpg" alt="CyberCheck" style="height:38px;width:38px;border-radius:50%;object-fit:cover;mix-blend-mode:screen;">
         <span>Cyber<span style="color:var(--primary2)">Check</span></span>
       </a>
     <div class="s-nav-links" id="s-nav-links">
