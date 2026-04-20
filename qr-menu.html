@@ -459,30 +459,38 @@ async function fetchData() {
     const r = await fetch(`${API}/api/public/menu?site_id=${encodeURIComponent(SITE_ID)}`);
     if (!r.ok) throw new Error('Business not found');
     const d = await r.json();
-    // Normalize CyberCheck dashboard menu into GCR shape
-    const menuArr = d.menu || (Array.isArray(d) ? d : []);
-    const sections = [];
-    const items = [];
-    menuArr.forEach(cat => {
-      const secId = cat.category.replace(/\s+/g, '_').toLowerCase();
-      sections.push({ id: secId, section_name: cat.category });
-      (cat.items || []).forEach(item => {
-        items.push({
-          menu_section_id: secId,
-          item_name: item.name,
-          price: item.price || 0,
-          description: item.description || '',
-          image_url: item.photo_url || item.image_url || '',
-          is_available: true,
-          is_market_price: false,
+    // Build sections+items arrays from a list of { name, items[] } sections
+    const buildTab = (sectionsList, idPrefix) => {
+      const secs = [], itms = [];
+      (sectionsList || []).forEach(sec => {
+        const secId = (idPrefix + '_' + sec.name).replace(/\s+/g, '_').toLowerCase();
+        secs.push({ id: secId, section_name: sec.name });
+        (sec.items || []).forEach(item => {
+          itms.push({
+            [idPrefix === 'food' ? 'menu_section_id' : idPrefix === 'drink' ? 'drink_section_id' : 'hh_section_id']: secId,
+            item_name: item.name,
+            price: item.price || 0,
+            description: item.description || '',
+            image_url: item.photo_url || item.image_url || '',
+            is_available: true,
+            is_market_price: false,
+          });
         });
       });
-    });
+      return { secs, itms };
+    };
+    // Use new sections structure; fall back to legacy menu array for food
+    const foodSections = d.sections?.food || (d.menu || []).map(c => ({ name: c.category, items: c.items }));
+    const food  = buildTab(foodSections,          'food');
+    const drink = buildTab(d.sections?.drink       || [], 'drink');
+    const hh    = buildTab(d.sections?.happy_hour  || [], 'hh');
     return {
       entity: { name: d.business_name || 'Menu', logo_url: d.logo_url || '' },
-      specials: [], menu_sections: sections, menu_items: items,
-      drink_sections: [], drink_items: [],
-      hh_sections: [], hh_items: [], events: [], photos: [],
+      specials: [],
+      menu_sections: food.secs,   menu_items: food.itms,
+      drink_sections: drink.secs, drink_items: drink.itms,
+      hh_sections: hh.secs,       hh_items: hh.itms,
+      events: [], photos: [],
     };
   }
   throw new Error('No slug, token, or site_id in URL');
