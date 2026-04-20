@@ -401,8 +401,9 @@ body {
 // ─────────────────────────────────────────────────────────────────────────────
 const API = 'https://cybercheck-api-database.vercel.app';
 const params = new URLSearchParams(window.location.search);
-const TOKEN  = params.get('token');
-const SLUG   = params.get('slug');
+const TOKEN   = params.get('token');
+const SLUG    = params.get('slug');
+const SITE_ID = params.get('site_id') || params.get('site');
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Theme — apply CSS variables from entity.qr_theme JSON
@@ -454,7 +455,37 @@ async function fetchData() {
       photos: d.photos || [],
     };
   }
-  throw new Error('No slug or token in URL');
+  if (SITE_ID) {
+    const r = await fetch(`${API}/api/public/menu?site_id=${encodeURIComponent(SITE_ID)}`);
+    if (!r.ok) throw new Error('Business not found');
+    const d = await r.json();
+    // Normalize CyberCheck dashboard menu into GCR shape
+    const menuArr = d.menu || (Array.isArray(d) ? d : []);
+    const sections = [];
+    const items = [];
+    menuArr.forEach(cat => {
+      const secId = cat.category.replace(/\s+/g, '_').toLowerCase();
+      sections.push({ id: secId, section_name: cat.category });
+      (cat.items || []).forEach(item => {
+        items.push({
+          menu_section_id: secId,
+          item_name: item.name,
+          price: item.price || 0,
+          description: item.description || '',
+          image_url: item.photo_url || item.image_url || '',
+          is_available: true,
+          is_market_price: false,
+        });
+      });
+    });
+    return {
+      entity: { name: d.business_name || 'Menu', logo_url: d.logo_url || '' },
+      specials: [], menu_sections: sections, menu_items: items,
+      drink_sections: [], drink_items: [],
+      hh_sections: [], hh_items: [], events: [], photos: [],
+    };
+  }
+  throw new Error('No slug, token, or site_id in URL');
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -465,6 +496,22 @@ function esc(s) {
   const d = document.createElement('div');
   d.textContent = String(s);
   return d.innerHTML;
+}
+
+function itemAvailableNow(item) {
+  const meta = item.metadata || item.schedule || {};
+  if (!meta.days && !meta.start && !meta.start_time) return true; // no schedule = always show
+  const now   = new Date();
+  const day   = ['sun','mon','tue','wed','thu','fri','sat'][now.getDay()];
+  const hhmm  = now.getHours() * 60 + now.getMinutes();
+  if (meta.days && Array.isArray(meta.days) && !meta.days.includes(day)) return false;
+  if (meta.start) {
+    const [sh, sm] = meta.start.split(':').map(Number);
+    const [eh, em] = (meta.end||'23:59').split(':').map(Number);
+    const start = sh * 60 + sm, end = eh * 60 + em;
+    if (hhmm < start || hhmm > end) return false;
+  }
+  return true;
 }
 
 function fmtPrice(price, priceText) {
@@ -726,6 +773,11 @@ async function render() {
     // Apply custom theme if set
     if (entity.qr_theme) {
       try { applyTheme(typeof entity.qr_theme === 'string' ? JSON.parse(entity.qr_theme) : entity.qr_theme); }
+      catch(e) {}
+    }
+    // Also check businesses.qr_theme for site_id-based menus
+    if (!entity.qr_theme && d.qr_theme) {
+      try { applyTheme(typeof d.qr_theme === 'string' ? JSON.parse(d.qr_theme) : d.qr_theme); }
       catch(e) {}
     }
 
