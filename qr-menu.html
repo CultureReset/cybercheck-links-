@@ -552,9 +552,17 @@ async function fetchData() {
     const food  = buildTab(foodSections,          'food');
     const drink = buildTab(d.sections?.drink       || [], 'drink');
     const hh    = buildTab(d.sections?.happy_hour  || [], 'hh');
+    // Map hh_schedule from businesses.metadata → entity fields isHHActive() expects
+    const hhSched = d.hh_schedule || {};
     return {
-      entity: { name: d.business_name || 'Menu', logo_url: d.logo_url || '' },
-      specials: [],
+      entity: {
+        name: d.business_name || 'Menu',
+        logo_url: d.logo_url || '',
+        hh_days:  hhSched.days  || null,
+        hh_start: hhSched.start || null,
+        hh_end:   hhSched.end   || null,
+      },
+      specials: d.specials || [],
       menu_sections: food.secs,   menu_items: food.itms,
       drink_sections: drink.secs, drink_items: drink.itms,
       hh_sections: hh.secs,       hh_items: hh.itms,
@@ -645,7 +653,8 @@ function renderSpecials(specials) {
     html += `<div class="special-name">${esc(s.special_name)}</div>`;
     if (s.discount_text) html += `<span class="special-discount">${esc(s.discount_text)}</span>`;
     if (s.description)   html += `<div class="special-desc">${esc(s.description)}</div>`;
-    if (s.days)          html += `<div class="special-days">📅 ${esc(s.days)}</div>`;
+    const schedParts = [s.days, s.start_time ? s.start_time + (s.end_time ? ' – ' + s.end_time : '') : ''].filter(Boolean);
+    if (schedParts.length) html += `<div class="special-days">📅 ${esc(schedParts.join('  '))}</div>`;
     html += '</div></div>';
     return html;
   }).join('<div style="height:1px;background:var(--border);"></div>');
