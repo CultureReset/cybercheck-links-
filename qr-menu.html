@@ -441,6 +441,22 @@ body {
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ── Footer ────────────────────────────────────────────────────────────── */
+.biz-info-bar {
+  padding: 10px 20px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+}
+.biz-info-row { display: flex; align-items: center; gap: 6px; }
+.biz-social-links { display: flex; gap: 10px; padding: 8px 20px 4px; flex-wrap: wrap; }
+.biz-social-link {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 0.78rem; color: var(--primary); text-decoration: none;
+  padding: 4px 10px; background: rgba(99,102,241,.08); border-radius: 20px;
+}
 .menu-footer {
   text-align: center;
   padding: 24px 20px;
@@ -459,6 +475,7 @@ body {
 
 <div id="hero-wrap"></div>
 <div id="header-wrap"></div>
+<div id="info-wrap"></div>
 <div id="tabs-wrap"></div>
 <div id="content-wrap"><div class="state-msg"><div class="spinner"></div>Loading menu…</div></div>
 <div class="menu-footer">Powered by <a href="https://gulfcoastradar.com" target="_blank">Gulf Coast Radar</a></div>
@@ -534,7 +551,7 @@ async function fetchData() {
         const secId = (idPrefix + '_' + sec.name).replace(/\s+/g, '_').toLowerCase();
         secs.push({ id: secId, section_name: sec.name });
         (sec.items || []).forEach(item => {
-          itms.push({
+          const itm = {
             [idPrefix === 'food' ? 'menu_section_id' : idPrefix === 'drink' ? 'drink_section_id' : 'hh_section_id']: secId,
             item_name: item.name,
             price: item.price || 0,
@@ -542,7 +559,9 @@ async function fetchData() {
             image_url: item.photo_url || item.image_url || '',
             is_available: true,
             is_market_price: false,
-          });
+          };
+          if (idPrefix === 'hh') itm.hh_price = item.price || 0;
+          itms.push(itm);
         });
       });
       return { secs, itms };
@@ -556,8 +575,13 @@ async function fetchData() {
     const hhSched = d.hh_schedule || {};
     return {
       entity: {
-        name: d.business_name || 'Menu',
-        logo_url: d.logo_url || '',
+        name:         d.business_name || 'Menu',
+        logo_url:     d.logo_url || '',
+        description:  d.tagline || '',
+        hours:        d.hours || null,
+        social_links: d.social_links || null,
+        address:      d.address || '',
+        phone:        d.phone || '',
         hh_days:  hhSched.days  || null,
         hh_start: hhSched.start || null,
         hh_end:   hhSched.end   || null,
@@ -646,7 +670,15 @@ function fmtEventDate(dateStr) {
 // ─────────────────────────────────────────────────────────────────────────────
 function renderSpecials(specials) {
   if (!specials.length) return '';
-  const items = specials.map(s => {
+  const todayShort = ['sun','mon','tue','wed','thu','fri','sat'][new Date().getDay()];
+  const todayFull  = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'][new Date().getDay()];
+  const filtered = specials.filter(s => {
+    if (!s.days) return true;
+    const d = s.days.toLowerCase();
+    return d.includes(todayShort) || d.includes(todayFull);
+  });
+  if (!filtered.length) return '';
+  const items = filtered.map(s => {
     let html = '<div class="special-item">';
     if (s.image_url) html += imgTag(s.image_url, 'special-img', s.special_name);
     html += '<div class="special-body">';
@@ -926,6 +958,26 @@ async function render() {
           ${hasSpec  ? '<span class="badge badge-spec">🔥 Specials Today</span>' : ''}
         </div>
       </div>`;
+
+    // Info bar: hours, address, phone, social links
+    const infoWrap = document.getElementById('info-wrap');
+    if (infoWrap) {
+      let infoHtml = '';
+      const infoRows = [];
+      if (entity.hours)   infoRows.push(`<span>🕐</span><span>${esc(entity.hours)}</span>`);
+      if (entity.address) infoRows.push(`<span>📍</span><span>${esc(entity.address)}</span>`);
+      if (entity.phone)   infoRows.push(`<span>📞</span><a href="tel:${esc(entity.phone)}" style="color:var(--primary);text-decoration:none;">${esc(entity.phone)}</a>`);
+      if (infoRows.length) {
+        infoHtml += `<div class="biz-info-bar">${infoRows.map(r => `<div class="biz-info-row">${r}</div>`).join('')}</div>`;
+      }
+      const sl = entity.social_links || {};
+      const socialIcons = { instagram: '📸', facebook: '👍', twitter: '🐦', tiktok: '🎵', website: '🌐', yelp: '⭐' };
+      const socialLinks = Object.entries(sl).filter(([,v]) => v).map(([k,v]) =>
+        `<a class="biz-social-link" href="${v.startsWith('http') ? v : 'https://'+v}" target="_blank" rel="noopener">${socialIcons[k]||'🔗'} ${k.charAt(0).toUpperCase()+k.slice(1)}</a>`
+      ).join('');
+      if (socialLinks) infoHtml += `<div class="biz-social-links">${socialLinks}</div>`;
+      infoWrap.innerHTML = infoHtml;
+    }
 
     // Build content blocks
     const blocks = [];
