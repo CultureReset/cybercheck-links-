@@ -324,6 +324,74 @@ body {
   object-fit: cover;
   flex-shrink: 0;
 }
+/* Tonight hero block */
+.event-tonight {
+  padding: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.event-tonight-label {
+  display: inline-block;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #fff;
+  background: var(--primary);
+  border-radius: 999px;
+  padding: 2px 10px;
+  margin-bottom: 8px;
+}
+.event-tonight-name {
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.event-tonight-time {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+.event-no-tonight {
+  padding: 14px 16px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+}
+.event-weekly-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 16px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--primary);
+  cursor: pointer;
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+}
+.event-weekly-list { display: none; }
+.event-weekly-list.open { display: block; }
+.event-weekly-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px;
+  border-top: 1px solid var(--border);
+  font-size: 0.85rem;
+}
+.event-weekly-day {
+  font-weight: 700;
+  width: 80px;
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+}
+.event-weekly-day.today { color: var(--primary); }
+.event-weekly-artist { flex: 1; font-weight: 600; }
+.event-weekly-time { font-size: 0.75rem; color: var(--text-light); }
 
 /* ── HH items ──────────────────────────────────────────────────────────── */
 .hh-item {
@@ -724,27 +792,65 @@ function renderHappyHour(entity, hhSections, hhItems, isActive) {
 
 function renderEvents(events) {
   if (!events.length) return '';
-  const items = events.map(ev => {
-    const { month, day } = fmtEventDate(ev.event_date);
-    return `<div class="event-item">
-      <div class="event-date-box">
-        <div class="event-month">${month}</div>
-        <div class="event-day">${day}</div>
-      </div>
-      <div class="event-body">
-        <div class="event-name">${esc(ev.event_name)}</div>
-        ${ev.description ? `<div class="event-desc">${esc(ev.description)}</div>` : ''}
-        ${ev.start_time ? `<div class="event-time">⏰ ${esc(ev.start_time)}${ev.end_time ? ' – ' + esc(ev.end_time) : ''}</div>` : ''}
-        ${ev.cover_charge ? `<div class="event-time">🎟 ${esc(ev.cover_charge)}</div>` : ''}
-      </div>
-      ${ev.image_url ? imgTag(ev.image_url, 'event-img', ev.event_name) : ''}
-    </div>`;
-  }).join('');
 
-  return `<div class="section-card" id="tab-events">
-    <div class="section-head"><div class="section-title">🎉 Events</div></div>
-    ${items}
-  </div>`;
+  const todayStr = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+  const DAY_NAMES = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+  const todayEvents = events.filter(ev => ev.event_date === todayStr);
+  // Weekly events = same week, sorted by date
+  const weekEvents  = events.filter(ev => ev.event_date && ev.event_date >= todayStr)
+                            .sort((a, b) => a.event_date.localeCompare(b.event_date));
+  // Non-date events (description-only) that aren't today
+  const otherEvents = events.filter(ev => !ev.event_date);
+
+  let html = `<div class="section-card" id="tab-events">
+    <div class="section-head"><div class="section-title">🎵 Live Music &amp; Events</div></div>`;
+
+  // Tonight block
+  if (todayEvents.length) {
+    todayEvents.forEach(ev => {
+      html += `<div class="event-tonight">
+        <div class="event-tonight-label">Tonight</div>
+        <div class="event-tonight-name">${esc(ev.event_name)}</div>
+        <div class="event-tonight-time">
+          ${ev.start_time ? '⏰ ' + esc(ev.start_time) + (ev.end_time ? ' – ' + esc(ev.end_time) : '') : ''}
+          ${ev.cover_charge ? ' &nbsp;·&nbsp; 🎟 ' + esc(ev.cover_charge) : ''}
+          ${ev.description ? '<br>' + esc(ev.description) : ''}
+        </div>
+      </div>`;
+    });
+  } else {
+    html += `<div class="event-no-tonight">No live music tonight</div>`;
+  }
+
+  // Weekly lineup toggle (only if there are future events beyond today)
+  const futureEvents = weekEvents.filter(ev => ev.event_date > todayStr);
+  if (futureEvents.length || otherEvents.length) {
+    const allWeek = [...futureEvents, ...otherEvents];
+    html += `<button class="event-weekly-toggle" onclick="this.nextElementSibling.classList.toggle('open');this.querySelector('.ev-arrow').textContent=this.nextElementSibling.classList.contains('open')?'▴':'▾'">
+      View Weekly Lineup <span class="ev-arrow">▾</span>
+    </button>
+    <div class="event-weekly-list">`;
+
+    allWeek.forEach(ev => {
+      let dayLabel = '';
+      if (ev.event_date) {
+        const d = new Date(ev.event_date + 'T12:00:00');
+        const isToday = ev.event_date === todayStr;
+        dayLabel = `<span class="event-weekly-day${isToday ? ' today' : ''}">${DAY_NAMES[d.getDay()]}</span>`;
+      }
+      html += `<div class="event-weekly-row">
+        ${dayLabel}
+        <span class="event-weekly-artist">${esc(ev.event_name)}</span>
+        <span class="event-weekly-time">${ev.start_time ? esc(ev.start_time) : ''}</span>
+      </div>`;
+    });
+
+    html += `</div>`;
+  }
+
+  html += `</div>`;
+  return html;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
