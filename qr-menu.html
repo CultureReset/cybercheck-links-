@@ -490,7 +490,7 @@ async function fetchData() {
       menu_sections: food.secs,   menu_items: food.itms,
       drink_sections: drink.secs, drink_items: drink.itms,
       hh_sections: hh.secs,       hh_items: hh.itms,
-      events: [], photos: [],
+      events: d.events || [], photos: [],
     };
   }
   throw new Error('No slug, token, or site_id in URL');
