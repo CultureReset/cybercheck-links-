@@ -521,7 +521,7 @@ async function fetchData() {
     if (!r.ok) throw new Error('Invalid link');
     return await r.json();
   }
-  if (SLUG) {
+  if (SLUG && !SITE_ID) {
     const r = await fetch(`${API}/api/gcr/entity/${encodeURIComponent(SLUG)}`);
     if (!r.ok) throw new Error('Business not found');
     const d = await r.json();
