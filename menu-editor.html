@@ -90,6 +90,18 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
   </div>
 </div>
 
+<!-- TODAY'S PICKS — daily rotating sections (starts empty each day) -->
+<div id="rotation-panel" style="display:none;margin:16px;padding:16px;border:2px solid #f59e0b;border-radius:14px;background:linear-gradient(135deg, rgba(245,158,11,.08), rgba(245,158,11,.02));">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+    <div style="font-size:15px;font-weight:800;color:#fbbf24;">🔄 Today's Picks</div>
+    <div id="rotation-count" style="font-size:12px;color:#94a3b8;">0 selected</div>
+  </div>
+  <div style="font-size:12px;color:#94a3b8;margin-bottom:14px;line-height:1.5;">Tap what's on today. Only selected items show on your menu.</div>
+  <div id="rotation-sections"></div>
+  <button id="rotation-submit" onclick="submitRotation()" style="width:100%;margin-top:10px;padding:14px;background:#f59e0b;color:#0f172a;font-size:15px;font-weight:800;border:none;border-radius:11px;cursor:pointer;">Submit Today's Picks</button>
+  <div id="rotation-status" style="font-size:12px;color:#94a3b8;margin-top:8px;text-align:center;min-height:14px;"></div>
+</div>
+
 <div class="tabs">
   <div class="tab active" onclick="switchTab('specials')">Specials</div>
   <div class="tab" onclick="switchTab('menu')">Menu</div>
@@ -224,9 +236,104 @@ async function init() {
     const r = await fetch(BASE + '/data');
     _data = await r.json();
     renderAll();
+    loadRotation();
   } catch(e) { toast('Failed to load data', true); }
   showSpinner(false);
 }
+
+// ── Daily Rotating Sections ──────────────────────────────────
+let _rotationSections = [];
+const _rotationPicks = {}; // option_id -> { priceOverride }
+
+async function loadRotation() {
+  try {
+    const r = await fetch(BASE + '/daily-rotation');
+    if (!r.ok) return;
+    const data = await r.json();
+    _rotationSections = data.sections || [];
+    if (!_rotationSections.length) return;
+    document.getElementById('rotation-panel').style.display = '';
+    renderRotation();
+  } catch(e) {}
+}
+
+function renderRotation() {
+  const wrap = document.getElementById('rotation-sections');
+  wrap.innerHTML = _rotationSections.map(function(s) {
+    const opts = (s.options || []).map(function(o) {
+      const picked = !!_rotationPicks[o.id];
+      const priceVal = picked && _rotationPicks[o.id].priceOverride != null
+        ? _rotationPicks[o.id].priceOverride
+        : (o.default_price != null ? o.default_price : '');
+      return '<div data-oid="' + o.id + '" onclick="toggleRotationPick(\'' + o.id + '\')" ' +
+        'style="display:flex;align-items:center;gap:10px;padding:12px 14px;margin-bottom:8px;border-radius:10px;cursor:pointer;' +
+        (picked ? 'background:rgba(245,158,11,.18);border:2px solid #f59e0b;' : 'background:#1e293b;border:2px solid #334155;') + '">' +
+        '<div style="width:22px;height:22px;border-radius:6px;' +
+        (picked ? 'background:#f59e0b;color:#0f172a;display:flex;align-items:center;justify-content:center;font-weight:900;' : 'border:2px solid #475569;') + '">' +
+        (picked ? '✓' : '') + '</div>' +
+        '<div style="flex:1;">' +
+          '<div style="font-size:14px;font-weight:700;color:#f1f5f9;">' + esc(o.name) + '</div>' +
+          (o.default_description ? '<div style="font-size:11px;color:#94a3b8;">' + esc(o.default_description) + '</div>' : '') +
+        '</div>' +
+        (picked
+          ? '<div onclick="event.stopPropagation();" style="display:flex;align-items:center;gap:4px;"><span style="color:#fbbf24;font-weight:700;">$</span><input type="number" step="0.01" min="0" value="' + priceVal + '" oninput="updateRotationPrice(\'' + o.id + '\', this.value)" style="width:70px;padding:6px 8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#fbbf24;font-weight:700;font-size:14px;text-align:right;"></div>'
+          : (o.default_price != null ? '<div style="color:#64748b;font-size:13px;">$' + Number(o.default_price).toFixed(2) + '</div>' : ''))
+        + '</div>';
+    }).join('');
+    const emoji = s.emoji || '';
+    return '<div style="margin-bottom:14px;">' +
+      '<div style="font-size:13px;font-weight:700;color:#cbd5e1;margin-bottom:8px;">' + esc(emoji) + ' ' + esc(s.name) + '</div>' +
+      (opts || '<div style="font-size:12px;color:#64748b;padding:8px;">No options set up yet — contact admin.</div>') +
+      '</div>';
+  }).join('');
+  const n = Object.keys(_rotationPicks).length;
+  document.getElementById('rotation-count').textContent = n + ' selected';
+}
+
+function toggleRotationPick(optionId) {
+  if (_rotationPicks[optionId]) delete _rotationPicks[optionId];
+  else _rotationPicks[optionId] = { priceOverride: null };
+  renderRotation();
+}
+
+function updateRotationPrice(optionId, val) {
+  if (!_rotationPicks[optionId]) return;
+  _rotationPicks[optionId].priceOverride = val === '' ? null : Number(val);
+}
+
+async function submitRotation() {
+  const btn = document.getElementById('rotation-submit');
+  const status = document.getElementById('rotation-status');
+  const picks = Object.keys(_rotationPicks).map(function(id) {
+    return { option_id: id, price_override: _rotationPicks[id].priceOverride };
+  });
+  btn.disabled = true; btn.textContent = 'Saving…'; status.textContent = '';
+  try {
+    const r = await fetch(BASE + '/daily-rotation/submit', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ picks: picks })
+    });
+    let d;
+    try { d = await r.json(); } catch(_) { d = { error: 'Server returned non-JSON (status ' + r.status + ')' }; }
+    if (!r.ok) throw new Error(d.error || ('Save failed (' + r.status + ')'));
+    status.textContent = '✓ Saved ' + (d.picks || 0) + ' pick(s) for today';
+    status.style.color = '#22c55e';
+    // Refresh the menu tab so the owner sees their picks appear as items
+    try {
+      const rd = await fetch(BASE + '/data');
+      _data = await rd.json();
+      renderMenu();
+    } catch(_) {}
+  } catch(e) {
+    status.textContent = '✕ ' + e.message;
+    status.style.color = '#ef4444';
+  } finally {
+    btn.disabled = false; btn.textContent = 'Submit Today\'s Picks';
+  }
+}
+
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 
 function renderAll() {
   var ent = _data.entity || {};
