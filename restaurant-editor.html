@@ -757,8 +757,13 @@ async function importScan() {
       }
     } else {
       for (const cat of (_scanResult.categories || [])) {
+        const sectionMods = Array.isArray(cat.section_modifiers) ? cat.section_modifiers : [];
         for (const it of (cat.items || [])) {
           if (!it.name) continue;
+          const itemMods = Array.isArray(it.modifiers) ? it.modifiers : [];
+          const modifiers = itemMods.concat(sectionMods)
+            .map(m => ({ name: String(m.name || '').trim(), price: parseFloat(m.price) || 0 }))
+            .filter(m => m.name);
           try {
             const r = await fetch(`${API}/api/update/${token}/menu-items`, {
               method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -766,6 +771,7 @@ async function importScan() {
                 name: it.name, price: parseFloat(it.price) || 0,
                 category: cat.name || 'Menu Items', description: it.description || '',
                 item_type: cat.item_type || 'food',
+                modifiers,
               }),
             });
             const d = await r.json();
