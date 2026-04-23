@@ -237,6 +237,8 @@ function renderSalesFooter() {
         <a href="/terms.html" style="color:inherit;text-decoration:underline;">Terms</a>
         &nbsp;·&nbsp;
         <a href="/sms-terms.html" style="color:inherit;text-decoration:underline;">SMS Terms</a>
+        &nbsp;·&nbsp;
+        <a href="/card" style="color:#00ada8;text-decoration:none;font-weight:600;">Get Matt's Card</a>
       </span>
     </div>
   `;
