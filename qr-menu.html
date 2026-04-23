@@ -557,6 +557,9 @@ async function fetchData() {
             price: item.price || 0,
             description: item.description || '',
             image_url: item.photo_url || item.image_url || '',
+            tags: item.tags || [],
+            modifiers: item.modifiers || [],
+            extra_photos: item.extra_photos || [],
             is_available: true,
             is_market_price: false,
           };
@@ -726,11 +729,13 @@ function renderMenuSections(sections, items) {
       </div>`;
 
     secItems.forEach(item => {
+      const mods = (item.modifiers || []).filter(m => m.name);
       html += `<div class="menu-item">`;
       if (item.image_url) html += imgTag(item.image_url, 'item-img', item.item_name);
       html += `<div class="item-body">
         <div class="item-name">${esc(item.item_name)}</div>
         ${item.description ? `<div class="item-desc">${esc(item.description)}</div>` : ''}
+        ${mods.length ? `<div class="item-desc" style="color:var(--accent,#888);font-size:12px;">Add: ${mods.map(m => esc(m.name) + (m.price ? ' +$'+Number(m.price).toFixed(2) : '')).join(' · ')}</div>` : ''}
         <div class="item-footer">`;
       if (item.is_market_price) {
         html += '<span class="badge-market">Market Price</span>';
