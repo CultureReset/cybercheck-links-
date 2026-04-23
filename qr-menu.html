@@ -596,7 +596,8 @@ async function fetchData() {
       events: d.events || [], photos: [],
     };
   }
-  throw new Error('No slug, token, or site_id in URL');
+  // No identifier — show restaurant search page
+  return null;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -924,10 +925,9 @@ function scrollToSection(id, el) {
 // ─────────────────────────────────────────────────────────────────────────────
 // Main render
 // ─────────────────────────────────────────────────────────────────────────────
-async function render() {
+async function renderData(d) {
   const contentWrap = document.getElementById('content-wrap');
   try {
-    const d = await fetchData();
     const entity = d.entity || {};
 
     // Apply custom theme if set
@@ -1020,7 +1020,75 @@ async function render() {
   }
 }
 
-render();
+// ── Restaurant search landing page ────────────────────────────────────────────
+async function showRestaurantSearch() {
+  const wrap = document.getElementById('content-wrap') || document.body;
+  wrap.innerHTML = `
+    <div style="max-width:520px;margin:48px auto;padding:0 16px;">
+      <div style="text-align:center;margin-bottom:32px;">
+        <div style="font-size:48px;margin-bottom:8px;">🍽️</div>
+        <h1 style="font-size:24px;font-weight:700;margin:0 0 8px;">Find a Restaurant</h1>
+        <p style="color:var(--text-muted);font-size:14px;margin:0;">Search by restaurant name</p>
+      </div>
+      <input type="text" id="biz-search-input" placeholder="🔍 Type restaurant name..." autocomplete="off"
+        style="width:100%;padding:14px 16px;font-size:16px;border:2px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);box-sizing:border-box;margin-bottom:12px;"
+        oninput="filterRestaurants(this.value)">
+      <div id="biz-search-results" style="display:none;border:1px solid var(--border);border-radius:12px;overflow:hidden;"></div>
+    </div>`;
+
+  // Load all businesses
+  let businesses = [];
+  try {
+    const [bizRes, entRes] = await Promise.all([
+      fetch(`${API}/api/admin/businesses`).catch(() => null),
+      fetch(`${API}/api/gcr/entities?limit=200`).catch(() => null),
+    ]);
+    if (bizRes?.ok) businesses = businesses.concat(await bizRes.json());
+    if (entRes?.ok) {
+      const ents = await entRes.json();
+      (ents.entities || ents || []).forEach(e => {
+        if (!businesses.find(b => b.slug === e.slug)) {
+          businesses.push({ name: e.name, slug: e.slug, city: e.city, _type: 'gcr' });
+        }
+      });
+    }
+  } catch(e) {}
+
+  window._bizSearchList = businesses;
+  filterRestaurants('');
+}
+
+function filterRestaurants(q) {
+  const list = window._bizSearchList || [];
+  const results = document.getElementById('biz-search-results');
+  if (!results) return;
+  const term = q.trim().toLowerCase();
+  const matches = term ? list.filter(b => (b.name||'').toLowerCase().includes(term)) : list.slice(0, 20);
+  if (!matches.length) {
+    results.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-muted);">No restaurants found</div>';
+  } else {
+    results.innerHTML = matches.map(b => {
+      const href = b.site_id ? `?site_id=${b.site_id}` : `?slug=${encodeURIComponent(b.slug||'')}`;
+      return `<a href="${href}" style="display:flex;align-items:center;gap:12px;padding:14px 16px;text-decoration:none;color:var(--text);border-bottom:1px solid var(--border);">
+        <span style="font-size:24px;">🏪</span>
+        <div>
+          <div style="font-weight:600;">${esc(b.name||'')}</div>
+          ${b.city ? `<div style="font-size:12px;color:var(--text-muted);">${esc(b.city)}</div>` : ''}
+        </div>
+        <span style="margin-left:auto;color:var(--text-muted);">→</span>
+      </a>`;
+    }).join('');
+  }
+  results.style.display = '';
+}
+
+async function render() {
+  const d = await fetchData();
+  if (!d) { showRestaurantSearch(); return; }
+  await renderData(d);
+}
+
+
 </script>
 </body>
 </html>
