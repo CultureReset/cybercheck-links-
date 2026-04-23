@@ -672,6 +672,65 @@ function fmtEventDate(dateStr) {
 // ─────────────────────────────────────────────────────────────────────────────
 // Render sections
 // ─────────────────────────────────────────────────────────────────────────────
+// ── Catch of the Day hero — shown at the top of every menu ──────
+function renderCatchOfDay(d) {
+  // Collect catch items from multiple possible sources
+  const catchItems = [];
+
+  // Source 1: GCR menu_sections with section_name = "Catch of the Day"
+  const catchSecs = (d.menu_sections || []).filter(s =>
+    (s.section_name || '').toLowerCase().includes('catch'));
+  catchSecs.forEach(sec => {
+    (d.menu_items || []).filter(i => i.menu_section_id === sec.id)
+      .forEach(i => catchItems.push({ name: i.item_name, description: i.description, price: i.price, price_text: i.price_text, image_url: i.image_url, is_market_price: i.is_market_price }));
+  });
+
+  // Source 2: site_id sections.food with category = "Catch of the Day"
+  (d.menu_sections || []).filter(s => (s.section_name || '').toLowerCase().includes('catch'))
+    .forEach(sec => {
+      (d.menu_items || []).filter(i => i.menu_section_id === sec.id && !catchItems.find(c => c.name === i.item_name))
+        .forEach(i => catchItems.push({ name: i.item_name || i.name, description: i.description, price: i.price, price_text: i.price_text, image_url: i.image_url || i.photo_url, is_market_price: i.is_market_price }));
+    });
+
+  // Source 3: specials with "catch" in the name
+  (d.specials || []).filter(s => (s.special_name || '').toLowerCase().includes('catch'))
+    .forEach(s => catchItems.push({ name: s.special_name, description: s.description || s.discount_text, price: null, price_text: null }));
+
+  if (!catchItems.length) return '';
+
+  const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+
+  return `<div id="tab-catch" style="
+    background: linear-gradient(135deg, #0c4a6e, #075985);
+    border-radius: 16px;
+    padding: 0;
+    overflow: hidden;
+    margin-bottom: 4px;
+    border: 2px solid #0ea5e9;
+    box-shadow: 0 8px 24px rgba(14,165,233,.25);
+  ">
+    <div style="padding:16px 18px 10px;display:flex;align-items:center;justify-content:space-between;">
+      <div>
+        <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:#7dd3fc;margin-bottom:2px;">🎣 Today's Fresh Catch</div>
+        <div style="font-size:12px;color:rgba(255,255,255,.6);">${today}</div>
+      </div>
+      <span style="background:#0ea5e9;color:#fff;padding:4px 12px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.05em;">FRESH TODAY</span>
+    </div>
+    ${catchItems.map(item => {
+      const hasImg = item.image_url;
+      const price = item.is_market_price ? 'Ask your server' : (item.price_text || (item.price ? '$' + Number(item.price).toFixed(2) : 'Ask your server'));
+      return `<div style="display:flex;gap:0;border-top:1px solid rgba(255,255,255,.1);${hasImg ? 'min-height:110px;' : 'padding:14px 18px;'}">
+        ${hasImg ? `<div style="width:110px;flex-shrink:0;background-image:url('${item.image_url}');background-size:cover;background-position:center;"></div>` : ''}
+        <div style="flex:1;padding:14px 18px;">
+          <div style="font-size:17px;font-weight:800;color:#fff;margin-bottom:4px;">${esc(item.name || '')}</div>
+          ${item.description ? `<div style="font-size:13px;color:rgba(255,255,255,.75);line-height:1.5;margin-bottom:8px;">${esc(item.description)}</div>` : ''}
+          <div style="font-size:16px;font-weight:800;color:#7dd3fc;">${price}</div>
+        </div>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
 function renderSpecials(specials) {
   if (!specials.length) return '';
   const todayShort = ['sun','mon','tue','wed','thu','fri','sat'][new Date().getDay()];
@@ -738,8 +797,9 @@ function renderMenuSections(sections, items) {
         ${item.description ? `<div class="item-desc">${esc(item.description)}</div>` : ''}
         ${mods.length ? `<div class="item-desc" style="color:var(--accent,#888);font-size:12px;">Add: ${mods.map(m => esc(m.name) + (m.price ? ' +$'+Number(m.price).toFixed(2) : '')).join(' · ')}</div>` : ''}
         <div class="item-footer">`;
-      if (item.is_market_price) {
-        html += '<span class="badge-market">Market Price</span>';
+      if (item.is_market_price || (!item.price && !item.price_text)) {
+        // Never show "Market Price" — always give tourists something useful
+        html += `<span style="font-size:12px;color:var(--text-muted);font-style:italic;">Ask your server for today's price</span>`;
       } else {
         const p = fmtPrice(item.price, item.price_text);
         if (p) html += `<span class="item-price">${p}</span>`;
@@ -987,6 +1047,10 @@ async function renderData(d) {
     // Build content blocks
     const blocks = [];
     const tabs   = [];
+
+    // ── Catch of the Day — ALWAYS FIRST, hero treatment ──────────
+    const catchHtml = renderCatchOfDay(d);
+    if (catchHtml) blocks.push(catchHtml);
 
     const speciHtml = renderSpecials(d.specials || []);
     if (speciHtml) { blocks.push(speciHtml); tabs.push({ id: 'tab-specials', label: '🔥 Specials' }); }
