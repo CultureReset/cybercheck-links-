@@ -128,12 +128,15 @@ const GCRLivePhoto = (function() {
   // ── Main capture function ──────────────────────────────────
   function capture(opts) {
     opts = opts || {};
-    const siteId     = opts.site_id || '';
-    const tableQrId  = opts.table_qr_id || '';
-    const dishName   = opts.dish_name || '';
-    const pointsReward = opts.points_reward || 10;
-    const onComplete = opts.on_complete || function() {};
-    const onCancel   = opts.on_cancel || function() {};
+    const siteId        = opts.site_id || '';
+    const tableQrId     = opts.table_qr_id || '';
+    const dishName      = opts.dish_name || '';
+    const pointsReward  = opts.points_reward || 10;
+    const sendReview    = opts.send_review !== false; // default true
+    const businessName  = opts.business_name || '';
+    const reviewDelay   = opts.review_delay_minutes || 0; // 0 = send immediately after
+    const onComplete    = opts.on_complete || function() {};
+    const onCancel      = opts.on_cancel || function() {};
 
     let capturedDataUrl = null;
     let capturedFile    = null;
@@ -254,6 +257,9 @@ const GCRLivePhoto = (function() {
         form.append('phone', phone);
         form.append('dish_name', dishName);
         form.append('points_reward', String(pointsReward));
+        form.append('send_review', String(sendReview));
+        form.append('business_name', businessName);
+        form.append('review_delay_minutes', String(reviewDelay));
         form.append('timestamp', new Date().toISOString());
 
         const r = await fetch(API + '/api/qr/live-photo', { method: 'POST', body: form });
