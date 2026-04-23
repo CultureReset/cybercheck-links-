@@ -731,6 +731,68 @@ function renderCatchOfDay(d) {
   </div>`;
 }
 
+// ── Live Music / Events Banner ─────────────────────────────────
+function renderLiveMusicBanner(events) {
+  const now = new Date();
+  const todayStr = now.toISOString().split('T')[0];
+  const todayName = now.toLocaleDateString('en-US',{weekday:'long'}).toLowerCase();
+
+  const liveTonight = events.filter(e => {
+    if (!e.is_active && e.is_active !== undefined) return false;
+    const isToday = e.event_date === todayStr;
+    const isRecurring = e.recurring && (e.day_of_week||'').toLowerCase().startsWith(todayName.slice(0,3));
+    const name = (e.event_name || e.name || '').toLowerCase();
+    const type = (e.event_type || '').toLowerCase();
+    const isMusic = name.includes('live') || name.includes('music') || name.includes('dj') || name.includes('band') || type.includes('music') || type.includes('live');
+    return (isToday || isRecurring) && isMusic;
+  });
+
+  if (!liveTonight.length) return '';
+
+  const tonight = liveTonight[0];
+  const name = tonight.event_name || tonight.name || 'Live Music';
+  const desc = tonight.description || '';
+  const startTime = tonight.start_time ? (() => {
+    const [h,m] = tonight.start_time.split(':').map(Number);
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    return ((h % 12) || 12) + (m ? ':' + String(m).padStart(2,'0') : '') + ' ' + ampm;
+  })() : '';
+  const endTime = tonight.end_time ? (() => {
+    const [h,m] = tonight.end_time.split(':').map(Number);
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    return ((h % 12) || 12) + (m ? ':' + String(m).padStart(2,'0') : '') + ' ' + ampm;
+  })() : '';
+  const timeStr = startTime ? (endTime ? `${startTime} – ${endTime}` : `Starting ${startTime}`) : 'Tonight';
+
+  const artistImg = tonight.image_url || tonight.artist_image_url || '';
+  const artistProfile = tonight.artist_slug ? `<a href="profile.html?id=${esc(tonight.artist_slug)}" onclick="event.stopPropagation()" style="display:inline-block;margin-top:10px;padding:6px 16px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);border-radius:999px;font-size:12px;color:#fff;text-decoration:none;font-weight:700;">View Artist Profile →</a>` : '';
+
+  return `<div id="tab-live" style="
+    background: linear-gradient(135deg, #1a0533, #2d1b69);
+    border-radius: 16px;
+    overflow: hidden;
+    border: 2px solid #7c3aed;
+    box-shadow: 0 8px 24px rgba(124,58,237,.3);
+    margin-bottom: 4px;
+  ">
+    <div style="padding:16px 18px 12px;display:flex;align-items:center;justify-content:space-between;">
+      <div>
+        <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:#c4b5fd;margin-bottom:2px;">🎸 Live Music Tonight</div>
+        <div style="font-size:12px;color:rgba(255,255,255,.55);">${timeStr}</div>
+      </div>
+      <span style="background:#7c3aed;color:#fff;padding:4px 12px;border-radius:999px;font-size:11px;font-weight:800;animation:pulse 2s infinite;">LIVE TONIGHT</span>
+    </div>
+    <div style="display:flex;gap:0;${artistImg ? 'min-height:120px;' : 'padding:0 18px 18px;'}border-top:1px solid rgba(255,255,255,.1);">
+      ${artistImg ? `<div style="width:120px;flex-shrink:0;background-image:url('${artistImg}');background-size:cover;background-position:center top;"></div>` : ''}
+      <div style="flex:1;padding:16px 18px;">
+        <div style="font-size:22px;font-weight:900;color:#fff;margin-bottom:6px;">${esc(name)}</div>
+        ${desc ? `<div style="font-size:13px;color:rgba(255,255,255,.7);line-height:1.5;margin-bottom:8px;">${esc(desc)}</div>` : ''}
+        ${artistProfile}
+      </div>
+    </div>
+  </div>`;
+}
+
 function renderSpecials(specials) {
   if (!specials.length) return '';
   const todayShort = ['sun','mon','tue','wed','thu','fri','sat'][new Date().getDay()];
@@ -1044,32 +1106,48 @@ async function renderData(d) {
       infoWrap.innerHTML = infoHtml;
     }
 
-    // Build content blocks
+    // ── Module config — from AI-generated or manually set qr_theme ──
+    const rawTheme = entity.qr_theme || d.qr_theme || {};
+    const theme = typeof rawTheme === 'string' ? (() => { try { return JSON.parse(rawTheme); } catch(e) { return {}; } })() : rawTheme;
+    const mods = Object.assign({ catch_of_day:true, live_music:true, specials:true, happy_hour:true, menu:true, drinks:true, events:true }, theme.modules || {});
+    const defaultOrder = ['catch_of_day','live_music','specials','happy_hour','menu','drinks','events'];
+    const moduleOrder = (theme.module_order && theme.module_order.length) ? theme.module_order : defaultOrder;
+    const moduleStyles = theme.module_styles || {};
+    if (theme.template) document.body.setAttribute('data-template', theme.template);
+
+    // Wrap a module's HTML with its own style scope if module_styles exist
+    function wrapModuleStyle(key, html) {
+      const s = moduleStyles[key];
+      if (!s || !html) return html;
+      const cssVars = Object.entries(s).map(([k,v]) => {
+        const varMap = { bg:'--bg', surface:'--surface', border:'--border', text:'--text', accent:'--accent', primary:'--primary' };
+        return varMap[k] ? varMap[k] + ':' + v : null;
+      }).filter(Boolean).join(';');
+      if (!cssVars) return html;
+      return `<div style="${cssVars};border-radius:16px;overflow:hidden;">${html}</div>`;
+    }
+
+    // Build all possible modules
+    const allModules = {
+      catch_of_day: () => { if (!mods.catch_of_day) return null; const h = renderCatchOfDay(d); return h ? { html: wrapModuleStyle('catch_of_day', h) } : null; },
+      live_music:   () => { if (!mods.live_music) return null; const h = renderLiveMusicBanner(d.events || []); return h ? { html: wrapModuleStyle('live_music', h) } : null; },
+      specials:     () => { if (!mods.specials) return null; const h = renderSpecials(d.specials || []); return h ? { html: wrapModuleStyle('specials', h), tab: { id:'tab-specials', label:'🔥 Specials' } } : null; },
+      happy_hour:   () => { if (!mods.happy_hour) return null; const h = renderHappyHour(entity, d.hh_sections||[], d.hh_items||[], hhActive); return h ? { html: wrapModuleStyle('happy_hour', h), tab: { id:'tab-hh', label:'🍺 Happy Hour' } } : null; },
+      menu:         () => { if (!mods.menu) return null; const h = renderMenuSections(d.menu_sections||[], d.menu_items||[]); return h ? { html: wrapModuleStyle('menu', h), tab: { id:`tab-menu-${(d.menu_sections||[])[0]?.id||0}`, label:'🍽️ Menu' } } : null; },
+      drinks:       () => { if (!mods.drinks) return null; const h = renderDrinks(d.drink_sections||[], d.drink_items||[]); return h ? { html: wrapModuleStyle('drinks', h), tab: { id:`tab-drinks-${(d.drink_sections||[])[0]?.id||'__none__'}`, label:'🍹 Drinks' } } : null; },
+      events:       () => { if (!mods.events) return null; const h = renderEvents(d.events||[]); return h ? { html: wrapModuleStyle('events', h), tab: { id:'tab-events', label:'🎉 Events' } } : null; },
+    };
+
     const blocks = [];
     const tabs   = [];
-
-    // ── Catch of the Day — ALWAYS FIRST, hero treatment ──────────
-    const catchHtml = renderCatchOfDay(d);
-    if (catchHtml) blocks.push(catchHtml);
-
-    const speciHtml = renderSpecials(d.specials || []);
-    if (speciHtml) { blocks.push(speciHtml); tabs.push({ id: 'tab-specials', label: '🔥 Specials' }); }
-
-    // Happy hour pinned to top if active
-    const hhHtml = renderHappyHour(entity, d.hh_sections || [], d.hh_items || [], hhActive);
-    if (hhActive && hhHtml) { blocks.push(hhHtml); tabs.push({ id: 'tab-hh', label: '🍺 Happy Hour' }); }
-
-    const menuHtml = renderMenuSections(d.menu_sections || [], d.menu_items || []);
-    if (menuHtml) { blocks.push(menuHtml); tabs.push({ id: `tab-menu-${(d.menu_sections||[])[0]?.id || 0}`, label: '🍽️ Menu' }); }
-
-    const drinkHtml = renderDrinks(d.drink_sections || [], d.drink_items || []);
-    if (drinkHtml) { blocks.push(drinkHtml); tabs.push({ id: `tab-drinks-${(d.drink_sections||[])[0]?.id || '__none__'}`, label: '🍹 Drinks' }); }
-
-    // Happy hour at bottom if not active
-    if (!hhActive && hhHtml) { blocks.push(hhHtml); tabs.push({ id: 'tab-hh', label: '🍺 Happy Hour' }); }
-
-    const evHtml = renderEvents(d.events || []);
-    if (evHtml) { blocks.push(evHtml); tabs.push({ id: 'tab-events', label: '🎉 Events' }); }
+    moduleOrder.forEach(key => {
+      const builder = allModules[key];
+      if (!builder) return;
+      const result = builder();
+      if (!result) return;
+      blocks.push(result.html);
+      if (result.tab) tabs.push(result.tab);
+    });
 
     if (!blocks.length) {
       contentWrap.innerHTML = '<div class="state-msg">Menu coming soon</div>';
