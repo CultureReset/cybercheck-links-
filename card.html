@@ -27,7 +27,7 @@
   .link{display:flex;align-items:center;gap:14px;padding:14px 16px;background:#0b1220;border:1px solid #1f2937;border-radius:14px;text-decoration:none;color:#e2e8f0;font-size:15px;font-weight:600;transition:border-color .15s, background .15s, transform .1s}
   .link:active{transform:scale(.99)}
   .link:hover{border-color:#00ada8;background:#0e1626}
-  .link .icon{width:36px;height:36px;border-radius:10px;background:rgba(0,173,168,.14);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .link .icon{width:36px;height:36px;border-radius:10px;background:rgba(0,173,168,.14);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px;line-height:1}
   .link .icon svg{width:18px;height:18px;stroke:#00ada8;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .link .meta{display:flex;flex-direction:column;min-width:0}
   .link .meta b{font-weight:700;font-size:15px}
@@ -46,15 +46,38 @@
   .share .err{color:#f87171;font-size:12px;margin-top:6px;text-align:center}
   footer{text-align:center;margin-top:22px;color:#64748b;font-size:12px}
   footer a{color:#94a3b8;text-decoration:none}
+
+  /* Edit mode */
+  .edit-btn{display:block;width:100%;margin-top:14px;padding:11px;background:transparent;border:1px solid #1f2937;border-radius:10px;color:#475569;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;font-family:inherit}
+  .edit-btn:hover{border-color:#00ada8;color:#00ada8}
+  .edit-panel{display:none;margin-top:14px;background:#0b1220;border:1px solid #1f2937;border-radius:16px;padding:16px}
+  .edit-panel.open{display:block}
+  .edit-panel h3{margin:0 0 12px;font-size:15px;font-weight:700;color:#e2e8f0}
+  .link-row-edit{display:grid;grid-template-columns:1fr 1fr 36px;gap:8px;margin-bottom:8px;align-items:center}
+  .link-row-edit input{padding:9px 11px;background:#111827;border:1px solid #1f2937;border-radius:8px;color:#e2e8f0;font-size:13px;font-family:inherit;outline:none;width:100%;transition:border-color .15s}
+  .link-row-edit input:focus{border-color:#00ada8}
+  .del-btn{width:36px;height:36px;background:#1f2937;border:none;border-radius:8px;color:#f87171;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .15s}
+  .del-btn:hover{background:#2d1f1f}
+  .add-link-form{display:grid;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid #1f2937}
+  .add-link-form input{padding:9px 11px;background:#111827;border:1px solid #1f2937;border-radius:8px;color:#e2e8f0;font-size:13px;font-family:inherit;outline:none;width:100%;transition:border-color .15s}
+  .add-link-form input:focus{border-color:#00ada8}
+  .add-link-form .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .add-link-btn{padding:10px;background:#00ada8;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;width:100%;font-family:inherit;transition:background .15s}
+  .add-link-btn:hover{background:#009590}
+  .save-order-btn{margin-top:10px;padding:10px;background:#1f2937;color:#94a3b8;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;width:100%;font-family:inherit;transition:all .15s}
+  .save-order-btn:hover{background:#374151;color:#e2e8f0}
+  .edit-label{font-size:11px;color:#475569;font-weight:600;margin-bottom:4px;display:block}
+
   @media (prefers-color-scheme: light){
     body{background:radial-gradient(1200px 600px at 50% -10%, rgba(0,173,168,.22), transparent 60%), #f1f5f9;color:#0f172a}
     .card{background:#ffffff;border-color:#e2e8f0;box-shadow:0 20px 60px rgba(15,23,42,.12)}
-    .action,.link,.share{background:#f8fafc;border-color:#e2e8f0;color:#0f172a}
+    .action,.link,.share,.edit-panel{background:#f8fafc;border-color:#e2e8f0;color:#0f172a}
     .action:hover,.link:hover{background:#f1f5f9}
     .link .meta span,.share p{color:#64748b}
-    .share input,.share textarea{background:#fff;border-color:#e2e8f0;color:#0f172a}
+    .share input,.share textarea,.link-row-edit input,.add-link-form input{background:#fff;border-color:#e2e8f0;color:#0f172a}
     h1{color:#0f172a}
     footer a{color:#475569}
+    .link-row-edit input,.add-link-form input{background:#fff;color:#0f172a}
   }
 </style>
 </head>
@@ -88,17 +111,26 @@
       </a>
     </div>
 
-    <div class="links">
-      <a class="link" href="https://gulfcoastradar.com" target="_blank" rel="noopener">
-        <div class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
-        <div class="meta"><b>Gulf Coast Radar</b><span>gulfcoastradar.com</span></div>
-        <span class="chev">›</span>
-      </a>
-      <a class="link" href="https://gulfcoastalhub.com" target="_blank" rel="noopener">
-        <div class="icon"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
-        <div class="meta"><b>Gulf Coast Hub</b><span>gulfcoastalhub.com</span></div>
-        <span class="chev">›</span>
-      </a>
+    <div class="links" id="linksContainer"></div>
+
+    <button class="edit-btn" id="editToggle">⚙ Manage Links</button>
+
+    <div class="edit-panel" id="editPanel">
+      <h3>Your Links</h3>
+      <div id="editList"></div>
+
+      <div class="add-link-form">
+        <span class="edit-label">Add a new link</span>
+        <input type="text" id="newName" placeholder="Link name  (e.g. Gulf Coast Radar)">
+        <input type="url" id="newUrl" placeholder="URL  (e.g. https://gulfcoastradar.com)">
+        <div class="row2">
+          <input type="text" id="newSub" placeholder="Subtitle  (e.g. gulfcoastradar.com)">
+          <input type="text" id="newEmoji" placeholder="Emoji icon  (e.g. 🌊)">
+        </div>
+        <button class="add-link-btn" id="addLinkBtn">+ Add Link</button>
+      </div>
+
+      <button class="save-order-btn" id="saveOrderBtn">✓ Done — Close Editor</button>
     </div>
 
     <section class="share">
@@ -121,6 +153,102 @@
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
 
+  const DEFAULT_LINKS = [
+    { name: 'Gulf Coast Radar', url: 'https://gulfcoastradar.com', sub: 'gulfcoastradar.com', emoji: '🌊' },
+    { name: 'Gulf Coast Hub',   url: 'https://gulfcoastalhub.com', sub: 'gulfcoastalhub.com', emoji: '🏠' },
+    { name: 'CyberCheck',       url: 'https://cybercheckinc.com',  sub: 'cybercheckinc.com',  emoji: '🧬' }
+  ];
+
+  function loadLinks() {
+    try {
+      const saved = localStorage.getItem('card_links');
+      return saved ? JSON.parse(saved) : DEFAULT_LINKS;
+    } catch(e) { return DEFAULT_LINKS; }
+  }
+
+  function saveLinks(links) {
+    localStorage.setItem('card_links', JSON.stringify(links));
+  }
+
+  function renderLinks() {
+    const links = loadLinks();
+    const container = document.getElementById('linksContainer');
+    container.innerHTML = links.map(l => `
+      <a class="link" href="${l.url}" target="_blank" rel="noopener">
+        <div class="icon">${l.emoji || '🔗'}</div>
+        <div class="meta"><b>${l.name}</b><span>${l.sub || l.url}</span></div>
+        <span class="chev">›</span>
+      </a>
+    `).join('');
+  }
+
+  function renderEditList() {
+    const links = loadLinks();
+    const list = document.getElementById('editList');
+    list.innerHTML = links.map((l, i) => `
+      <div class="link-row-edit">
+        <input type="text" value="${l.name}" data-i="${i}" data-field="name" placeholder="Name">
+        <input type="url"  value="${l.url}"  data-i="${i}" data-field="url"  placeholder="URL">
+        <button class="del-btn" data-del="${i}">×</button>
+      </div>
+      <div class="link-row-edit" style="grid-template-columns:1fr 1fr;margin-bottom:14px">
+        <input type="text" value="${l.sub   || ''}" data-i="${i}" data-field="sub"   placeholder="Subtitle">
+        <input type="text" value="${l.emoji || ''}" data-i="${i}" data-field="emoji" placeholder="Emoji">
+      </div>
+    `).join('');
+
+    list.querySelectorAll('input').forEach(inp => {
+      inp.addEventListener('input', function() {
+        const links = loadLinks();
+        links[this.dataset.i][this.dataset.field] = this.value;
+        saveLinks(links);
+        renderLinks();
+      });
+    });
+
+    list.querySelectorAll('.del-btn').forEach(btn => {
+      btn.addEventListener('click', function() {
+        const links = loadLinks();
+        links.splice(Number(this.dataset.del), 1);
+        saveLinks(links);
+        renderLinks();
+        renderEditList();
+      });
+    });
+  }
+
+  document.getElementById('editToggle').addEventListener('click', function() {
+    const panel = document.getElementById('editPanel');
+    const open = panel.classList.toggle('open');
+    this.textContent = open ? '✕ Close Editor' : '⚙ Manage Links';
+    if (open) renderEditList();
+  });
+
+  document.getElementById('saveOrderBtn').addEventListener('click', function() {
+    document.getElementById('editPanel').classList.remove('open');
+    document.getElementById('editToggle').textContent = '⚙ Manage Links';
+  });
+
+  document.getElementById('addLinkBtn').addEventListener('click', function() {
+    const name  = document.getElementById('newName').value.trim();
+    const url   = document.getElementById('newUrl').value.trim();
+    const sub   = document.getElementById('newSub').value.trim();
+    const emoji = document.getElementById('newEmoji').value.trim();
+    if (!name || !url) return alert('Name and URL are required.');
+    const links = loadLinks();
+    links.push({ name, url, sub: sub || url.replace(/^https?:\/\//, ''), emoji: emoji || '🔗' });
+    saveLinks(links);
+    renderLinks();
+    renderEditList();
+    document.getElementById('newName').value = '';
+    document.getElementById('newUrl').value = '';
+    document.getElementById('newSub').value = '';
+    document.getElementById('newEmoji').value = '';
+  });
+
+  renderLinks();
+
+  // Save contact
   const vcard = [
     'BEGIN:VCARD',
     'VERSION:3.0',
@@ -139,14 +267,13 @@
     const blob = new Blob([vcard], { type: 'text/vcard;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url;
-    a.download = 'Matt-Johnson.vcf';
-    document.body.appendChild(a);
-    a.click();
+    a.href = url; a.download = 'Matt-Johnson.vcf';
+    document.body.appendChild(a); a.click();
     document.body.removeChild(a);
     setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
   });
 
+  // Lead form
   const API_BASE = 'https://cybercheck-api-database.vercel.app';
   const form = document.getElementById('shareForm');
   form.addEventListener('submit', async function(e){
@@ -155,7 +282,6 @@
     const msg = document.getElementById('shareMsg');
     msg.className = ''; msg.textContent = '';
     btn.disabled = true; btn.textContent = 'Sending…';
-
     const fd = new FormData(form);
     const payload = {
       name:          fd.get('name')  || '',
@@ -165,7 +291,6 @@
       business_type: fd.get('message') || '',
       source:        'nfc-card-matt'
     };
-
     try {
       const res = await fetch(API_BASE + '/api/gcr/nfc-card-lead', {
         method: 'POST',
@@ -176,7 +301,7 @@
       form.innerHTML = '<div class="ok">Thanks! Your info was sent to Matt. He\'ll be in touch shortly.</div>';
     } catch (err) {
       btn.disabled = false; btn.textContent = 'Send to Matt';
-      msg.className = 'err'; msg.textContent = 'Something went wrong. Call or text ' + '(205) 810-4950.';
+      msg.className = 'err'; msg.textContent = 'Something went wrong. Call or text (205) 810-4950.';
     }
   });
 </script>

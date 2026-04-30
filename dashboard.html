@@ -39,6 +39,10 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
             <span>Pages</span>
           </div>
+          <div class="nav-item" data-page="digital-card">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+            <span>Digital Card</span>
+          </div>
           <div class="nav-item" data-page="staff">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
             <span>Staff / Team</span>
@@ -911,6 +915,44 @@
           </div>
         </div>
 
+        <!-- DIGITAL CARD EDITOR -->
+        <div class="page-section" id="page-digital-card">
+          <div class="card">
+            <div class="card-header">
+              <h3>Digital Card Links</h3>
+              <a href="/card" target="_blank" class="btn btn-outline btn-sm">Preview Card →</a>
+            </div>
+            <p style="font-size:13px;color:var(--text-muted);margin-bottom:18px;">Add, edit, or remove links on your digital card. Changes save instantly.</p>
+
+            <div id="dc-link-list" style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px;"></div>
+
+            <div style="border-top:1px solid var(--card-border);padding-top:18px;">
+              <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:10px;">Add New Link</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+                <div class="form-group" style="margin:0">
+                  <label>Link Name</label>
+                  <input type="text" id="dc-new-name" placeholder="e.g. Gulf Coast Radar">
+                </div>
+                <div class="form-group" style="margin:0">
+                  <label>URL</label>
+                  <input type="url" id="dc-new-url" placeholder="https://gulfcoastradar.com">
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 80px;gap:10px;margin-bottom:14px;">
+                <div class="form-group" style="margin:0">
+                  <label>Subtitle <span style="color:var(--text-muted);font-weight:400;">(shown under name)</span></label>
+                  <input type="text" id="dc-new-sub" placeholder="e.g. gulfcoastradar.com">
+                </div>
+                <div class="form-group" style="margin:0">
+                  <label>Emoji</label>
+                  <input type="text" id="dc-new-emoji" placeholder="🌊" style="text-align:center;font-size:20px;">
+                </div>
+              </div>
+              <button class="btn btn-primary" id="dc-add-btn">+ Add Link</button>
+            </div>
+          </div>
+        </div>
+
       </div>
     </div>
   </div>
@@ -1401,6 +1443,80 @@
   </div>
 </div>
 <script src="js/ai-assistant.js"></script>
+<script>
+// Digital Card editor — reads/writes same localStorage key as card.html
+(function(){
+  const KEY = 'card_links';
+  const DEFAULTS = [
+    { name:'Gulf Coast Radar', url:'https://gulfcoastradar.com', sub:'gulfcoastradar.com', emoji:'🌊' },
+    { name:'Gulf Coast Hub',   url:'https://gulfcoastalhub.com', sub:'gulfcoastalhub.com', emoji:'🏠' },
+    { name:'CyberCheck',       url:'https://cybercheckinc.com',  sub:'cybercheckinc.com',  emoji:'🧬' }
+  ];
+
+  function getLinks(){ try{ return JSON.parse(localStorage.getItem(KEY)) || DEFAULTS; }catch(e){ return DEFAULTS; } }
+  function setLinks(l){ localStorage.setItem(KEY, JSON.stringify(l)); }
+
+  function renderDCList(){
+    const list = document.getElementById('dc-link-list');
+    if(!list) return;
+    const links = getLinks();
+    if(!links.length){ list.innerHTML = '<p style="color:var(--text-muted);font-size:13px;">No links yet. Add one below.</p>'; return; }
+    list.innerHTML = links.map((l,i) => `
+      <div style="display:grid;grid-template-columns:48px 1fr 1fr auto;gap:10px;align-items:center;padding:12px 14px;background:var(--bg);border:1px solid var(--card-border);border-radius:10px;">
+        <input type="text" value="${l.emoji||'🔗'}" data-i="${i}" data-f="emoji"
+          style="text-align:center;font-size:20px;padding:6px;background:var(--card-bg,#111827);border:1px solid var(--card-border);border-radius:8px;color:var(--text);width:48px;">
+        <input type="text" value="${l.name}" data-i="${i}" data-f="name" placeholder="Name"
+          style="padding:8px 10px;background:var(--card-bg,#111827);border:1px solid var(--card-border);border-radius:8px;color:var(--text);font-size:13px;width:100%;">
+        <input type="url"  value="${l.url}"  data-i="${i}" data-f="url"  placeholder="URL"
+          style="padding:8px 10px;background:var(--card-bg,#111827);border:1px solid var(--card-border);border-radius:8px;color:var(--text);font-size:13px;width:100%;">
+        <button data-del="${i}" style="padding:8px 12px;background:transparent;border:1px solid var(--card-border);border-radius:8px;color:#f87171;cursor:pointer;font-size:16px;line-height:1;">×</button>
+      </div>
+      <div style="display:grid;grid-template-columns:48px 1fr;gap:10px;align-items:center;padding:0 14px 10px;margin-top:-6px;">
+        <span></span>
+        <input type="text" value="${l.sub||''}" data-i="${i}" data-f="sub" placeholder="Subtitle (shown under name)"
+          style="padding:7px 10px;background:var(--card-bg,#111827);border:1px solid var(--card-border);border-radius:8px;color:var(--text-muted);font-size:12px;width:100%;">
+      </div>
+    `).join('');
+
+    list.querySelectorAll('input[data-i]').forEach(inp => {
+      inp.addEventListener('input', function(){
+        const links = getLinks();
+        links[this.dataset.i][this.dataset.f] = this.value;
+        setLinks(links);
+      });
+    });
+    list.querySelectorAll('[data-del]').forEach(btn => {
+      btn.addEventListener('click', function(){
+        const links = getLinks();
+        links.splice(Number(this.dataset.del),1);
+        setLinks(links);
+        renderDCList();
+      });
+    });
+  }
+
+  document.getElementById('dc-add-btn') && document.getElementById('dc-add-btn').addEventListener('click', function(){
+    const name  = document.getElementById('dc-new-name').value.trim();
+    const url   = document.getElementById('dc-new-url').value.trim();
+    const sub   = document.getElementById('dc-new-sub').value.trim();
+    const emoji = document.getElementById('dc-new-emoji').value.trim();
+    if(!name || !url){ alert('Name and URL are required.'); return; }
+    const links = getLinks();
+    links.push({ name, url, sub: sub || url.replace(/^https?:\/\//,''), emoji: emoji || '🔗' });
+    setLinks(links);
+    renderDCList();
+    ['dc-new-name','dc-new-url','dc-new-sub','dc-new-emoji'].forEach(id => document.getElementById(id).value = '');
+  });
+
+  // Re-render whenever the Digital Card tab is shown
+  document.addEventListener('click', function(e){
+    const item = e.target.closest('.nav-item[data-page="digital-card"]');
+    if(item) setTimeout(renderDCList, 50);
+  });
+
+  renderDCList();
+})();
+</script>
 
 <script>
 (async function() {
