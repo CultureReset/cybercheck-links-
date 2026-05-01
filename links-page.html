@@ -183,8 +183,7 @@ function buildHoursHtml(hours) {
 }
 
 function tonightArtist(entity) {
-  // Check tonight/live_music fields in GCR entity
-  const tonight = entity.tonight || entity.live_music_tonight || entity.entertainment_tonight;
+  const tonight = entity?.tonight || entity?.entity?.tonight || entity?.live_music_tonight;
   if (!tonight) return '';
   const artistName = tonight.artist || tonight.name || tonight.performer || '';
   if (!artistName) return '';
@@ -218,23 +217,24 @@ async function load() {
     if (res2.ok) bizData = await res2.json();
   } catch(e) {}
 
-  // Merge: prefer GCR entity, fallback to bizData
-  const name = entity?.name || bizData?.name || '';
+  // GCR response is nested: entity.entity = business info, entity.hours/happy_hour/tonight = top-level
+  const e = entity?.entity || entity || {};
+  const name = e.name || bizData?.name || '';
   if (!name) { el.innerHTML = '<div class="error-msg">Business not found.</div>'; return; }
 
-  const tagline = entity?.tagline || entity?.description?.slice(0,80) || bizData?.tagline || '';
-  const phone = entity?.phone || bizData?.phone || '';
-  const email = entity?.email || bizData?.email || '';
-  const logo = entity?.logo_url || entity?.image_url || bizData?.logo_url || '';
-  const website = entity?.website || '';
-  const address = entity?.address || '';
-  const city = entity?.city || '';
-  const state = entity?.state || '';
+  const tagline = e.tagline || e.description?.slice(0,80) || bizData?.tagline || '';
+  const phone = e.phone || bizData?.phone || '';
+  const email = e.email || bizData?.email || '';
+  const logo = e.logo_url || e.image_url || bizData?.logo_url || '';
+  const website = e.website || '';
+  const address = e.address || bizData?.address || '';
+  const city = e.city || bizData?.city || '';
+  const state = e.state || bizData?.state || '';
   const fullAddr = [address, city, state].filter(Boolean).join(', ');
-  const hours = entity?.hours || entity?.business_hours || null;
-  const social = entity?.social || entity?.social_links || bizData?.social || {};
-  const accent = entity?.theme_color || bizData?.accent || '#00ada8';
-  const type = entity?.type || entity?.category || bizData?.type || '';
+  const hours = entity?.hours || bizData?.hours || null;
+  const social = e.social_links || e.social || bizData?.social || {};
+  const accent = e.theme_color || bizData?.theme_color || '#00ada8';
+  const type = e.entity_subtype || e.type || bizData?.type || '';
 
   // Open now
   const openState = isOpenNow(hours);
@@ -292,7 +292,7 @@ async function load() {
   const artistHtml = tonightArtist(entity);
   const hoursHtml = buildHoursHtml(hours);
 
-  // Happy hour section
+  // Happy hour section — top-level on GCR entity response
   const hh = entity?.happy_hour || entity?.happy_hours;
   const hhDeals = Array.isArray(hh?.specials) ? hh.specials : (hh?.deals ? [hh.deals] : []);
   const hhHtml = hh ? `
