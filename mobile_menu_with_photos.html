@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Harbor House Grill — Mobile Menu With Photos</title>
+  <style>
+    :root{
+      --bg:#0b0f14;
+      --panel:#121821;
+      --panel2:#18212d;
+      --card:#1c2633;
+      --text:#f4f7fb;
+      --muted:#9fb0c3;
+      --line:rgba(255,255,255,.08);
+      --accent:#17c9a5;
+      --accent2:#74e7cf;
+      --gold:#f3c969;
+      --danger:#ff7d7d;
+      --shadow:0 18px 40px rgba(0,0,0,.35);
+      --radius:22px;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;
+      background:linear-gradient(180deg,#081018 0%, #0e1520 100%);
+      color:var(--text);
+      font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    }
+    .wrap{
+      min-height:100vh;
+      display:flex;
+      justify-content:center;
+      padding:24px 12px 60px;
+    }
+    .phone{
+      width:100%;
+      max-width:430px;
+      background:var(--bg);
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:34px;
+      overflow:hidden;
+      box-shadow:0 30px 70px rgba(0,0,0,.45);
+    }
+    .status{
+      display:flex;
+      justify-content:space-between;
+      padding:12px 18px 8px;
+      font-size:13px;
+      color:#d9e3ee;
+      background:#0a0f14;
+      letter-spacing:.2px;
+    }
+    .hero{
+      position:relative;
+      padding:18px 18px 20px;
+      background:
+        linear-gradient(180deg,rgba(0,0,0,.15),rgba(0,0,0,.78)),
+        url('https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1400&q=80') center/cover;
+      min-height:250px;
+      display:flex;
+      flex-direction:column;
+      justify-content:flex-end;
+      border-bottom:1px solid var(--line);
+    }
+    .badge{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      width:max-content;
+      padding:8px 12px;
+      border-radius:999px;
+      background:rgba(23,201,165,.16);
+      color:#c9fff3;
+      border:1px solid rgba(23,201,165,.35);
+      font-size:12px;
+      font-weight:700;
+      margin-bottom:10px;
+      backdrop-filter:blur(8px);
+    }
+    h1{margin:0;font-size:28px;line-height:1.05;letter-spacing:-.6px}
+    .sub{margin:8px 0 0;color:#d7e2eb;font-size:14px;max-width:320px;line-height:1.45}
+    .meta{
+      display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;
+    }
+    .meta span{
+      padding:8px 10px;border-radius:999px;background:rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.09);font-size:12px;color:#eef5fb;
+    }
+    .section{padding:18px}
+    .artist-card{
+      background:linear-gradient(135deg,#121f2b,#192a38);
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:24px;
+      padding:16px;
+      box-shadow:var(--shadow);
+    }
+    .artist-top{display:flex;gap:14px;align-items:center}
+    .artist-top img{
+      width:72px;height:72px;border-radius:20px;object-fit:cover;border:2px solid rgba(255,255,255,.12);
+    }
+    .tiny{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--accent2);font-weight:800;margin-bottom:4px}
+    .artist-name{font-size:20px;font-weight:800;margin:0 0 4px}
+    .artist-meta{font-size:13px;color:var(--muted);line-height:1.4}
+    .artist-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+    .btn{
+      display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--text);
+      padding:12px 14px;border-radius:16px;font-weight:700;font-size:14px;border:1px solid var(--line);
+      background:#17212c;
+    }
+    .btn.primary{background:linear-gradient(135deg,var(--accent),#0ea98a);color:#062019;border:none}
+    .btn.secondary{background:#111923}
+    .quick-scroll{
+      position:sticky;top:0;z-index:10;background:rgba(11,15,20,.92);backdrop-filter:blur(12px);
+      border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+      overflow:auto;white-space:nowrap;padding:12px 12px;
+    }
+    .quick-scroll a{
+      display:inline-block;text-decoration:none;color:#eaf3fa;background:#16202b;border:1px solid var(--line);
+      padding:10px 14px;border-radius:999px;font-size:13px;font-weight:700;margin-right:8px;
+    }
+    .split{
+      display:grid;grid-template-columns:1fr 1fr;gap:10px;
+    }
+    .mini-card{
+      background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:14px;
+    }
+    .mini-card h3{margin:0 0 6px;font-size:15px}
+    .mini-card p{margin:0;color:var(--muted);font-size:13px;line-height:1.45}
+    .section-title{display:flex;align-items:end;justify-content:space-between;margin:0 0 14px}
+    .section-title h2{margin:0;font-size:22px;letter-spacing:-.4px}
+    .section-title span{font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase}
+    .menu-grid{display:grid;gap:14px}
+    .menu-item{
+      background:var(--panel);
+      border:1px solid var(--line);
+      border-radius:22px;
+      overflow:hidden;
+      box-shadow:0 10px 24px rgba(0,0,0,.18);
+    }
+    .menu-item img{
+      width:100%;height:172px;object-fit:cover;display:block;
+    }
+    .menu-body{padding:14px}
+    .item-head{display:flex;gap:10px;justify-content:space-between;align-items:flex-start}
+    .item-name{font-size:18px;font-weight:800;line-height:1.2;margin:0}
+    .price{font-size:18px;font-weight:800;color:var(--gold);white-space:nowrap}
+    .desc{margin:8px 0 10px;font-size:14px;line-height:1.5;color:var(--muted)}
+    .tags{display:flex;flex-wrap:wrap;gap:8px}
+    .tags span{
+      font-size:11px;font-weight:800;letter-spacing:.4px;padding:7px 9px;border-radius:999px;
+      background:#182533;color:#d8f3ec;border:1px solid rgba(255,255,255,.07);
+      text-transform:uppercase;
+    }
+    .lineup{display:grid;gap:10px}
+    .lineup-item{
+      background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;
+      display:flex;justify-content:space-between;gap:12px;align-items:center;
+    }
+    .lineup-item strong{display:block;font-size:15px}
+    .lineup-item small{color:var(--muted);font-size:13px}
+    .pill{padding:8px 10px;border-radius:999px;background:#172433;border:1px solid var(--line);font-size:12px;font-weight:800;color:var(--accent2)}
+    .promo{
+      background:linear-gradient(135deg,rgba(243,201,105,.12),rgba(255,255,255,.04));
+      border:1px solid rgba(243,201,105,.18);
+      border-radius:22px;padding:16px;
+    }
+    .promo h3{margin:0 0 6px;font-size:18px}
+    .promo p{margin:0;color:#e2d6b4;font-size:14px;line-height:1.45}
+    .footer-space{height:18px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <main class="phone">
+      <div class="status"><span>9:41</span><span>5G • 100%</span></div>
+
+      <section class="hero">
+        <div class="badge">● Live tonight • Music + Menu + Reservations</div>
+        <h1>Harbor House Grill</h1>
+        <p class="sub">Waterfront seafood, live music, marina bookings, and one QR page that keeps guests on your site.</p>
+        <div class="meta">
+          <span>Open until 11 PM</span>
+          <span>Happy Hour 3–6 PM</span>
+          <span>Marina Dining</span>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="artist-card">
+          <div class="tiny">Tonight’s Artist</div>
+          <div class="artist-top">
+            <img src="https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=500&q=80" alt="Artist">
+            <div>
+              <p class="artist-name">Mason Reed</p>
+              <div class="artist-meta">Acoustic coastal set • 7:00 PM – 10:00 PM<br>Tap to view artist profile, socials, and request a song.</div>
+            </div>
+          </div>
+          <div class="artist-actions">
+            <a href="#lineup" class="btn primary">See Weekly Music</a>
+            <a href="#booking" class="btn secondary">View Artist Profile</a>
+          </div>
+        </div>
+      </section>
+
+      <nav class="quick-scroll">
+        <a href="#starters">Starters</a>
+        <a href="#mains">Mains</a>
+        <a href="#seafood">Seafood</a>
+        <a href="#drinks">Drinks</a>
+        <a href="#lineup">Music</a>
+        <a href="#booking">Reserve</a>
+      </nav>
+
+      <section class="section">
+        <div class="split">
+          <div class="mini-card">
+            <h3>Happy Hour</h3>
+            <p>$6 cocktails, $1 oysters, half-off appetizers from 3–6 PM.</p>
+          </div>
+          <div class="mini-card">
+            <h3>Marina Booking</h3>
+            <p>Reserve dockside dining, sunset cruises, or private events.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="starters">
+        <div class="section-title">
+          <h2>Starters</h2>
+          <span>With photos</span>
+        </div>
+        <div class="menu-grid">
+          <article class="menu-item">
+            <img src="https://images.unsplash.com/photo-1541014741259-de529411b96a?auto=format&fit=crop&w=1200&q=80" alt="Crab cakes">
+            <div class="menu-body">
+              <div class="item-head">
+                <h3 class="item-name">Blue Crab Cakes</h3>
+                <div class="price">$16</div>
+              </div>
+              <p class="desc">Pan-seared crab cakes with lemon aioli, pickled slaw, and roasted corn relish.</p>
+              <div class="tags"><span>Popular</span><span>Seafood</span><span>Shareable</span></div>
+            </div>
+          </article>
+
+          <article class="menu-item">
+            <img src="https://images.unsplash.com/photo-1625944230945-1b7dd3b949ab?auto=format&fit=crop&w=1200&q=80" alt="Oysters">
+            <div class="menu-body">
+              <div class="item-head">
+                <h3 class="item-name">Chargrilled Oysters</h3>
+                <div class="price">$18</div>
+              </div>
+              <p class="desc">Six Gulf oysters topped with garlic herb butter, parmesan, and smoked paprika.</p>
+              <div class="tags"><span>Hot App</span><span>Gulf Coast</span></div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="mains">
+        <div class="section-title">
+          <h2>Mains</h2>
+          <span>Signature plates</span>
+        </div>
+        <div class="menu-grid">
+          <article class="menu-item">
+            <img src="https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=1200&q=80" alt="Blackened snapper">
+            <div class="menu-body">
+              <div class="item-head">
+                <h3 class="item-name">Blackened Snapper</h3>
+                <div class="price">$29</div>
+              </div>
+              <p class="desc">Fresh Gulf snapper over dirty rice with grilled asparagus and a citrus beurre blanc.</p>
+              <div class="tags"><span>Chef Pick</span><span>Gluten Free</span></div>
+            </div>
+          </article>
+
+          <article class="menu-item">
+            <img src="https://images.unsplash.com/photo-1559847844-5315695dadae?auto=format&fit=crop&w=1200&q=80" alt="Burger">
+            <div class="menu-body">
+              <div class="item-head">
+                <h3 class="item-name">Harbor Smash Burger</h3>
+                <div class="price">$17</div>
+              </div>
+              <p class="desc">Double-patty burger with bacon jam, white cheddar, crispy onions, and marina sauce.</p>
+              <div class="tags"><span>Best Seller</span><span>Dockside</span></div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="seafood">
+        <div class="section-title">
+          <h2>Seafood Favorites</h2>
+          <span>Local catch</span>
+        </div>
+        <div class="menu-grid">
+          <article class="menu-item">
+            <img src="https://images.unsplash.com/photo-1615141982883-c7ad0e69fd62?auto=format&fit=crop&w=1200&q=80" alt="Shrimp pasta">
+            <div class="menu-body">
+              <div class="item-head">
+                <h3 class="item-name">Gulf Shrimp Pasta</h3>
+                <div class="price">$24</div>
+              </div>
+              <p class="desc">Linguine tossed with Gulf shrimp, roasted tomato cream, spinach, and parmesan.</p>
+              <div class="tags"><span>Creamy</span><span>Seafood</span></div>
+            </div>
+          </article>
+
+          <article class="menu-item">
+            <img src="https://images.unsplash.com/photo-1574484284002-952d92456975?auto=format&fit=crop&w=1200&q=80" alt="Seafood platter">
+            <div class="menu-body">
+              <div class="item-head">
+                <h3 class="item-name">Dockside Platter</h3>
+                <div class="price">$34</div>
+              </div>
+              <p class="desc">Fried shrimp, oysters, fish, hushpuppies, fries, and house-made tartar.</p>
+              <div class="tags"><span>Large Plate</span><span>Favorite</span></div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="drinks">
+        <div class="section-title">
+          <h2>Drinks</h2>
+          <span>Cocktails + frozen</span>
+        </div>
+        <div class="menu-grid">
+          <article class="menu-item">
+            <img src="https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?auto=format&fit=crop&w=1200&q=80" alt="Cocktail">
+            <div class="menu-body">
+              <div class="item-head">
+                <h3 class="item-name">Marina Mule</h3>
+                <div class="price">$12</div>
+              </div>
+              <p class="desc">Vodka, ginger beer, lime, and mint served ice cold with a salted rim.</p>
+              <div class="tags"><span>Happy Hour</span><span>Signature</span></div>
+            </div>
+          </article>
+
+          <article class="menu-item">
+            <img src="https://images.unsplash.com/photo-1470337458703-46ad1756a187?auto=format&fit=crop&w=1200&q=80" alt="Frozen drink">
+            <div class="menu-body">
+              <div class="item-head">
+                <h3 class="item-name">Frozen Sunset</h3>
+                <div class="price">$13</div>
+              </div>
+              <p class="desc">Rum, mango, strawberry, and coconut blended into a layered dockside favorite.</p>
+              <div class="tags"><span>Frozen</span><span>Beach Vibe</span></div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="lineup">
+        <div class="section-title">
+          <h2>This Week’s Music</h2>
+          <span>Auto-updated</span>
+        </div>
+        <div class="lineup">
+          <div class="lineup-item">
+            <div><strong>Monday — Mason Reed</strong><small>Acoustic coastal set • 7 PM</small></div>
+            <div class="pill">Tonight</div>
+          </div>
+          <div class="lineup-item">
+            <div><strong>Wednesday — Tide & Timber</strong><small>Duo set • 6:30 PM</small></div>
+            <div class="pill">Live Music</div>
+          </div>
+          <div class="lineup-item">
+            <div><strong>Friday — Gulf Avenue</strong><small>Full band • 8 PM</small></div>
+            <div class="pill">Band Night</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="booking">
+        <div class="promo">
+          <h3>Reserve a Table or Book the Marina Experience</h3>
+          <p>Let guests reserve dinner, request dockside seating, or book related marina offerings directly from the same mobile page.</p>
+          <div class="artist-actions" style="margin-top:14px;">
+            <a href="#" class="btn primary">Reserve Table</a>
+            <a href="#" class="btn secondary">Book Marina</a>
+          </div>
+        </div>
+      </section>
+
+      <div class="footer-space"></div>
+    </main>
+  </div>
+<script>
+(function(){
+  const API = 'https://cybercheck-api-database.vercel.app';
+  const slug = new URLSearchParams(location.search).get('slug');
+  if (!slug) return;
+
+  function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  fetch(API + '/api/gcr/entity/' + encodeURIComponent(slug))
+    .then(r => r.ok ? r.json() : null)
+    .then(d => {
+      if (!d) return;
+      const e = d.entity || {};
+      const name = e.name || '';
+
+      // Title + name
+      if (name) {
+        document.title = name + ' — Menu';
+        const h1 = document.querySelector('h1');
+        if (h1) h1.textContent = name;
+      }
+
+      // Hero background
+      const cover = e.cover_url || e.hero_image_url || e.image_url;
+      if (cover) {
+        const hero = document.querySelector('.hero');
+        if (hero) hero.style.backgroundImage = 'linear-gradient(180deg,rgba(0,0,0,.15),rgba(0,0,0,.78)),url(' + cover + ')';
+      }
+
+      // Tagline
+      const sub = document.querySelector('.sub');
+      if (sub && (e.tagline || e.description)) sub.textContent = e.tagline || e.description.slice(0,120);
+
+      // Tonight's artist
+      const tonight = d.tonight;
+      if (tonight && (tonight.artist || tonight.name)) {
+        const aName = tonight.artist || tonight.name || '';
+        const aTime = tonight.time || tonight.start_time || '';
+        const aGenre = tonight.genre || '';
+        const aImg = tonight.image_url || '';
+        const artistCard = document.querySelector('.artist-card');
+        if (artistCard) {
+          artistCard.innerHTML =
+            '<div class="tiny">Tonight\'s Artist</div>' +
+            '<div class="artist-top">' +
+              (aImg ? '<img src="' + esc(aImg) + '" alt="Artist">' : '') +
+              '<div>' +
+                '<p class="artist-name">' + esc(aName) + '</p>' +
+                '<div class="artist-meta">' + esc(aGenre) + (aTime ? ' • ' + esc(aTime) : '') + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="artist-actions">' +
+              '<a href="#lineup" class="btn primary">See Weekly Music</a>' +
+              '<a href="#booking" class="btn secondary">View Profile</a>' +
+            '</div>';
+        }
+      }
+
+      // Music lineup
+      const events = d.events || [];
+      if (events.length) {
+        const lineup = document.querySelector('.lineup');
+        if (lineup) {
+          lineup.innerHTML = events.slice(0,5).map(ev =>
+            '<div class="lineup-item">' +
+              '<div><strong>' + esc(ev.name || ev.artist || '') + '</strong>' +
+              '<small>' + esc(ev.description || ev.time || '') + '</small></div>' +
+              '<div class="pill">' + esc(ev.type || 'Live') + '</div>' +
+            '</div>'
+          ).join('');
+        }
+      }
+
+      // Menu items
+      const allItems = (d.menu && d.menu.items) || [];
+      if (allItems.length) {
+        // Group by section
+        const sections = {};
+        allItems.forEach(item => {
+          const sec = item.section_name || item.category || 'Menu';
+          if (!sections[sec]) sections[sec] = [];
+          sections[sec].push(item);
+        });
+
+        // Rebuild nav
+        const nav = document.querySelector('.quick-scroll');
+        if (nav) {
+          nav.innerHTML = Object.keys(sections).map(s =>
+            '<a href="#sec-' + s.replace(/\s/g,'-').toLowerCase() + '">' + esc(s) + '</a>'
+          ).join('') + '<a href="#lineup">Music</a><a href="#booking">Reserve</a>';
+        }
+
+        // Replace menu sections in main
+        const main = document.querySelector('main');
+        // Remove old hardcoded sections (between quick-scroll and lineup)
+        const secEls = main.querySelectorAll('section[id]');
+        secEls.forEach(el => { if (!['lineup','booking'].includes(el.id)) el.remove(); });
+
+        const lineupSec = document.getElementById('lineup');
+        Object.entries(sections).forEach(([secName, items]) => {
+          const secEl = document.createElement('section');
+          secEl.className = 'section';
+          secEl.id = 'sec-' + secName.replace(/\s/g,'-').toLowerCase();
+          secEl.innerHTML =
+            '<div class="section-title"><h2>' + esc(secName) + '</h2></div>' +
+            '<div class="menu-grid">' +
+            items.map(item =>
+              '<article class="menu-item">' +
+                (item.image_url ? '<img src="' + esc(item.image_url) + '" alt="' + esc(item.name) + '" loading="lazy">' : '') +
+                '<div class="menu-body">' +
+                  '<div class="item-head">' +
+                    '<h3 class="item-name">' + esc(item.name) + '</h3>' +
+                    (item.price ? '<div class="price">$' + esc(item.price) + '</div>' : '') +
+                  '</div>' +
+                  (item.description ? '<p class="desc">' + esc(item.description) + '</p>' : '') +
+                  (item.tags && item.tags.length ? '<div class="tags">' + item.tags.map(t => '<span>' + esc(t) + '</span>').join('') + '</div>' : '') +
+                '</div>' +
+              '</article>'
+            ).join('') +
+            '</div>';
+          main.insertBefore(secEl, lineupSec);
+        });
+      }
+    })
+    .catch(() => {});
+})();
+</script>
+</body>
+</html>
