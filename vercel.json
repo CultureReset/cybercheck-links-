@@ -1,5 +1,6 @@
 {
   "rewrites": [
+    { "source": "/directory", "destination": "/directory.html" },
     { "source": "/card", "destination": "/card.html" },
     { "source": "/:slug/menu", "destination": "/qr-menu.html?slug=:slug" },
     { "source": "/:slug/links", "destination": "/links-page.html?slug=:slug" },
