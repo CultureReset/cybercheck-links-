@@ -1377,7 +1377,7 @@ const _ALLERGEN_ICONS = {
   gf:'✅', spicy:'🌶️', halal:'🌙', kosher:'✡️',
 };
 
-// ── Item detail modal ─────────────────────────────────────────────────────────
+// ── Item detail modal with photo carousel ─────────────────────────────────────
 function openItemDetail(key) {
   const item = _itemRegistry[key];
   if (!item) return;
@@ -1388,6 +1388,9 @@ function openItemDetail(key) {
   const origPrice = (hhPrice && price) ? price : null;
   const name = item.item_name || item.name || '';
   const desc = item.description || item.item_description || '';
+
+  // Build photo list: primary + extras
+  const photos = [item.image_url, ...(item.extra_photos || [])].filter(Boolean);
 
   // Build allergen chips
   let allergenHtml = '';
@@ -1400,13 +1403,33 @@ function openItemDetail(key) {
     }).join('');
   }
 
+  // Build image area: carousel (multiple) or single image
+  let imageHtml = '';
+  if (photos.length > 1) {
+    const imgStrip = photos.map(p =>
+      `<img src="${esc(p)}" alt="${esc(name)}" style="width:100%;min-width:100%;max-height:280px;object-fit:cover;display:block;flex-shrink:0;">`
+    ).join('');
+    const dots = photos.map((_, i) =>
+      `<div style="width:7px;height:7px;border-radius:50%;transition:background .2s;background:${i===0?'rgba(255,255,255,.95)':'rgba(255,255,255,.4)'};" id="_cd_${i}"></div>`
+    ).join('');
+    imageHtml = `
+      <div id="_car" style="position:relative;width:100%;overflow:hidden;margin-top:12px;background:#0f172a;">
+        <div id="_cat" style="display:flex;transition:transform .28s cubic-bezier(.4,0,.2,1);will-change:transform;">${imgStrip}</div>
+        <button onclick="_carNav(-1)" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;background:rgba(15,23,42,.6);color:#fff;border:none;font-size:22px;line-height:1;cursor:pointer;backdrop-filter:blur(4px);">‹</button>
+        <button onclick="_carNav(1)"  style="position:absolute;right:10px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;background:rgba(15,23,42,.6);color:#fff;border:none;font-size:22px;line-height:1;cursor:pointer;backdrop-filter:blur(4px);">›</button>
+        <div style="position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;" id="_cdots">${dots}</div>
+      </div>`;
+  } else if (photos.length === 1) {
+    imageHtml = `<img src="${esc(photos[0])}" alt="${esc(name)}" style="width:100%;max-height:260px;object-fit:cover;display:block;margin-top:12px;">`;
+  }
+
   const modal = document.createElement('div');
   modal.id = '_item_modal';
   modal.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9999;display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(4px);animation:fadeInM .2s;';
   modal.innerHTML = `
     <div style="background:#fff;border-radius:24px 24px 0 0;width:100%;max-width:680px;max-height:90dvh;overflow-y:auto;animation:slideUp .25s cubic-bezier(.25,.46,.45,.94);padding-bottom:max(24px,env(safe-area-inset-bottom));">
       <div style="width:40px;height:4px;background:#e2e8f0;border-radius:4px;margin:12px auto 0;"></div>
-      ${item.image_url ? `<img src="${esc(item.image_url)}" alt="${esc(name)}" style="width:100%;max-height:260px;object-fit:cover;display:block;margin-top:12px;">` : ''}
+      ${imageHtml}
       <div style="padding:20px 20px 8px;">
         <div style="font-size:22px;font-weight:900;color:#0f172a;line-height:1.2;">${esc(name)}</div>
         <div style="display:flex;align-items:baseline;gap:10px;margin:10px 0;">
@@ -1423,6 +1446,27 @@ function openItemDetail(key) {
   modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
   document.getElementById('_item_modal')?.remove();
   document.body.appendChild(modal);
+
+  // Wire up carousel after modal is in DOM
+  if (photos.length > 1) {
+    let carIdx = 0;
+    const track = modal.querySelector('#_cat');
+    const dotsContainer = modal.querySelector('#_cdots');
+    const updateCar = () => {
+      track.style.transform = `translateX(-${carIdx * 100}%)`;
+      dotsContainer.querySelectorAll('div').forEach((d, i) => {
+        d.style.background = i === carIdx ? 'rgba(255,255,255,.95)' : 'rgba(255,255,255,.4)';
+      });
+    };
+    window._carNav = (dir) => { carIdx = (carIdx + dir + photos.length) % photos.length; updateCar(); };
+    // Touch swipe
+    let _tx = 0;
+    track.parentElement.addEventListener('touchstart', e => { _tx = e.touches[0].clientX; }, { passive: true });
+    track.parentElement.addEventListener('touchend',   e => {
+      const dx = e.changedTouches[0].clientX - _tx;
+      if (Math.abs(dx) > 40) window._carNav(dx < 0 ? 1 : -1);
+    });
+  }
 }
 
 // ── Sold-out CSS ──────────────────────────────────────────────────────────────
