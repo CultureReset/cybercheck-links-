@@ -838,47 +838,71 @@ function renderMenuSections(sections, items) {
   });
 
   sections.forEach(sec => {
-    const secItems = (bySection[sec.id] || []).filter(i => i.is_available !== false);
+    const secItems = bySection[sec.id] || [];
     if (!secItems.length) return;
     const isCatch = sec.section_name === 'Catch of the Day';
     const cls = isCatch ? 'section-card catch' : 'section-card';
-    const icon = isCatch ? '🎣 ' : '';
+    const icon = isCatch ? '🎣 ' : (sec.icon ? sec.icon + ' ' : '');
+
+    // Time-based availability badge
+    const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+    const secStart = _timeToMin(sec.available_start);
+    const secEnd   = _timeToMin(sec.available_end);
+    const hasTime  = secStart !== null && secEnd !== null;
+    const servingNow = hasTime ? (nowMin >= secStart && nowMin < secEnd) : true;
+    const timingBadge = hasTime
+      ? `<span style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;margin-left:6px;${servingNow ? 'background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0;' : 'background:#f1f5f9;color:#94a3b8;border:1px solid #e2e8f0;'}">
+          ${servingNow ? '🟢 Now' : '🕐'} ${_fmtTimeQR(sec.available_start)}–${_fmtTimeQR(sec.available_end)}
+        </span>` : '';
 
     html += `<div class="${cls}" id="tab-menu-${sec.id}">
       <div class="section-head">
-        <div class="section-title">${icon}${esc(sec.section_name)}</div>
+        <div class="section-title" style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;">
+          ${icon}${esc(sec.section_name)}${timingBadge}
+        </div>
         ${isCatch ? '<span class="section-now">TODAY</span>' : ''}
-      </div>`;
+      </div>
+      ${sec.section_description ? `<div style="padding:6px 16px 10px;font-size:13px;color:var(--text-muted);">${esc(sec.section_description)}</div>` : ''}
+      ${!servingNow && hasTime ? `<div style="padding:6px 16px 10px;font-size:12px;color:#94a3b8;font-style:italic;">Available ${_fmtTimeQR(sec.available_start)}–${_fmtTimeQR(sec.available_end)}</div>` : ''}`;
 
     secItems.forEach(item => {
+      const avail = item.is_available !== false;
+      const itemKey = _registerItem(item);
       const mods = (item.modifiers || []).filter(m => m.name);
-      html += `<div class="menu-item">`;
+      html += `<div class="menu-item${avail ? '' : ' item-sold-out-row'}" onclick="openItemDetail('${itemKey}')" style="cursor:pointer;position:relative;">`;
       if (item.image_url) html += imgTag(item.image_url, 'item-img', item.item_name);
       html += `<div class="item-body">
         <div class="item-name">${esc(item.item_name)}</div>
         ${item.description ? `<div class="item-desc">${esc(item.description)}</div>` : ''}
         ${mods.length ? `<div class="item-desc" style="color:var(--accent,#888);font-size:12px;">Add: ${mods.map(m => esc(m.name) + (m.price ? ' +$'+Number(m.price).toFixed(2) : '')).join(' · ')}</div>` : ''}
         <div class="item-footer">`;
-      if (item.is_market_price || (!item.price && !item.price_text)) {
-        // Never show "Market Price" — always give tourists something useful
-        html += `<span style="font-size:12px;color:var(--text-muted);font-style:italic;">Ask your server for today's price</span>`;
+      if (!avail) {
+        html += `<span style="font-size:11px;font-weight:800;background:#fef2f2;color:#ef4444;padding:3px 10px;border-radius:20px;border:1px solid #fecaca;">⛔ Sold Out</span>`;
+      } else if (item.is_market_price || (!item.price && !item.price_text)) {
+        html += `<span style="font-size:12px;color:var(--text-muted);font-style:italic;">Ask your server</span>`;
       } else {
         const p = fmtPrice(item.price, item.price_text);
         if (p) html += `<span class="item-price">${p}</span>`;
       }
+      html += `<span style="font-size:16px;color:var(--text-light,#ccc);">›</span>`;
       html += '</div></div></div>';
     });
 
     // Unsectioned items
     if (sec === sections[0] && bySection['__none__']) {
-      bySection['__none__'].filter(i => i.is_available !== false).forEach(item => {
-        html += `<div class="menu-item">`;
+      bySection['__none__'].forEach(item => {
+        const avail = item.is_available !== false;
+        const itemKey = _registerItem(item);
+        html += `<div class="menu-item${avail ? '' : ' item-sold-out-row'}" onclick="openItemDetail('${itemKey}')" style="cursor:pointer;">`;
         if (item.image_url) html += imgTag(item.image_url, 'item-img', item.item_name);
         html += `<div class="item-body">
           <div class="item-name">${esc(item.item_name)}</div>
           ${item.description ? `<div class="item-desc">${esc(item.description)}</div>` : ''}
           <div class="item-footer">
-            ${fmtPrice(item.price, item.price_text) ? `<span class="item-price">${fmtPrice(item.price, item.price_text)}</span>` : ''}
+            ${avail
+              ? (fmtPrice(item.price, item.price_text) ? `<span class="item-price">${fmtPrice(item.price, item.price_text)}</span>` : '')
+              : `<span style="font-size:11px;font-weight:800;background:#fef2f2;color:#ef4444;padding:3px 10px;border-radius:20px;border:1px solid #fecaca;">⛔ Sold Out</span>`}
+            <span style="font-size:16px;color:var(--text-light,#ccc);">›</span>
           </div>
         </div></div>`;
       });
@@ -903,18 +927,25 @@ function renderDrinks(sections, items) {
   const allSections = sections.length ? sections : [{ id: '__none__', section_name: 'Drinks' }];
 
   allSections.forEach(sec => {
-    const secItems = (bySection[sec.id] || []).filter(i => i.is_available !== false);
+    const secItems = bySection[sec.id] || [];
     if (!secItems.length) return;
     html += `<div class="section-card" id="tab-drinks-${sec.id}">
-      <div class="section-head"><div class="section-title">🍹 ${esc(sec.section_name)}</div></div>`;
+      <div class="section-head"><div class="section-title">${sec.icon ? sec.icon + ' ' : '🍹 '}${esc(sec.section_name)}</div></div>
+      ${sec.section_description ? `<div style="padding:6px 16px 10px;font-size:13px;color:var(--text-muted);">${esc(sec.section_description)}</div>` : ''}`;
     secItems.forEach(item => {
-      html += `<div class="menu-item">`;
+      const avail = item.is_available !== false;
+      const itemKey = _registerItem(item);
+      html += `<div class="menu-item${avail ? '' : ' item-sold-out-row'}" onclick="openItemDetail('${itemKey}')" style="cursor:pointer;">`;
       if (item.image_url) html += imgTag(item.image_url, 'item-img', item.item_name);
       html += `<div class="item-body">
         <div class="item-name">${esc(item.item_name)}</div>
         ${item.description ? `<div class="item-desc">${esc(item.description)}</div>` : ''}
+        ${item.item_style ? `<div class="item-desc" style="font-style:italic;">${esc(item.item_style)}${item.brewery ? ' · ' + esc(item.brewery) : ''}</div>` : ''}
         <div class="item-footer">
-          ${fmtPrice(item.price, item.price_text) ? `<span class="item-price">${fmtPrice(item.price, item.price_text)}</span>` : ''}
+          ${avail
+            ? (fmtPrice(item.price, item.price_text) ? `<span class="item-price">${fmtPrice(item.price, item.price_text)}</span>` : '')
+            : `<span style="font-size:11px;font-weight:800;background:#fef2f2;color:#ef4444;padding:3px 10px;border-radius:20px;border:1px solid #fecaca;">⛔ Sold Out</span>`}
+          <span style="font-size:16px;color:var(--text-light,#ccc);">›</span>
         </div>
       </div></div>`;
     });
@@ -942,7 +973,8 @@ function renderHappyHour(entity, hhSections, hhItems, isActive) {
   }
 
   hhItems.forEach(item => {
-    html += `<div class="hh-item">`;
+    const itemKey = _registerItem(item);
+    html += `<div class="hh-item" onclick="openItemDetail('${itemKey}')" style="cursor:pointer;">`;
     if (item.image_url) html += imgTag(item.image_url, 'hh-item-img', item.item_name);
     html += `<div class="hh-item-body">
       <div class="hh-item-name">${esc(item.item_name)}</div>
@@ -950,8 +982,9 @@ function renderHappyHour(entity, hhSections, hhItems, isActive) {
     </div>
     <div class="hh-prices">`;
     if (item.hh_price != null) html += `<div class="hh-price-now">$${parseFloat(item.hh_price).toFixed(2)}</div>`;
-    if (item.regular_price != null) html += `<div class="hh-price-reg">$${parseFloat(item.regular_price).toFixed(2)}</div>`;
+    if (item.regular_price != null || item.price) html += `<div class="hh-price-reg">$${parseFloat(item.regular_price || item.price).toFixed(2)}</div>`;
     if (item.price_text && !item.hh_price) html += `<div class="hh-price-now">${esc(item.price_text)}</div>`;
+    html += `<span style="font-size:16px;color:var(--text-light,#ccc);">›</span>`;
     html += '</div></div>';
   });
 
@@ -1312,15 +1345,116 @@ async function claimPromo(promoId, siteId) {
   }
 }
 
+// ── Item detail registry ──────────────────────────────────────────────────────
+const _itemRegistry = {};
+let _itemSeq = 0;
+function _registerItem(item) {
+  const key = 'item_' + (++_itemSeq);
+  _itemRegistry[key] = item;
+  return key;
+}
+
+// ── Time helpers ──────────────────────────────────────────────────────────────
+function _timeToMin(t) {
+  if (!t) return null;
+  const [h, m] = String(t).split(':').map(Number);
+  if (isNaN(h)) return null;
+  return h * 60 + (m || 0);
+}
+function _fmtTimeQR(t) {
+  if (!t) return '';
+  const [h, m] = String(t).split(':').map(Number);
+  if (isNaN(h)) return t;
+  const ap = h >= 12 ? 'pm' : 'am';
+  return (m ? `${h%12||12}:${String(m).padStart(2,'0')}` : `${h%12||12}`) + ap;
+}
+
+// ── Allergen icons ────────────────────────────────────────────────────────────
+const _ALLERGEN_ICONS = {
+  gluten:'🌾', wheat:'🌾', dairy:'🥛', milk:'🥛', eggs:'🥚', egg:'🥚',
+  nuts:'🥜', peanuts:'🥜', peanut:'🥜', shellfish:'🦐', fish:'🐟',
+  soy:'🫘', sesame:'🫙', vegetarian:'🥦', vegan:'🌱', 'gluten-free':'✅',
+  gf:'✅', spicy:'🌶️', halal:'🌙', kosher:'✡️',
+};
+
+// ── Item detail modal ─────────────────────────────────────────────────────────
+function openItemDetail(key) {
+  const item = _itemRegistry[key];
+  if (!item) return;
+  const avail = item.is_available !== false;
+  const price = item.price_text || (item.price ? '$' + Number(item.price).toFixed(2) : '');
+  const hhPrice = item.hh_price ? '$' + Number(item.hh_price).toFixed(2) : '';
+  const displayPrice = hhPrice || price;
+  const origPrice = (hhPrice && price) ? price : null;
+  const name = item.item_name || item.name || '';
+  const desc = item.description || item.item_description || '';
+
+  // Build allergen chips
+  let allergenHtml = '';
+  if (item.allergens) {
+    const list = Array.isArray(item.allergens) ? item.allergens : String(item.allergens).split(/[,;]/);
+    allergenHtml = list.map(a => {
+      const k = a.trim().toLowerCase().replace(/\s+/g,'-');
+      const icon = _ALLERGEN_ICONS[k] || _ALLERGEN_ICONS[a.trim().toLowerCase()] || '⚠️';
+      return `<span style="display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;padding:6px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:20px;">${icon} ${esc(a.trim())}</span>`;
+    }).join('');
+  }
+
+  const modal = document.createElement('div');
+  modal.id = '_item_modal';
+  modal.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9999;display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(4px);animation:fadeInM .2s;';
+  modal.innerHTML = `
+    <div style="background:#fff;border-radius:24px 24px 0 0;width:100%;max-width:680px;max-height:90dvh;overflow-y:auto;animation:slideUp .25s cubic-bezier(.25,.46,.45,.94);padding-bottom:max(24px,env(safe-area-inset-bottom));">
+      <div style="width:40px;height:4px;background:#e2e8f0;border-radius:4px;margin:12px auto 0;"></div>
+      ${item.image_url ? `<img src="${esc(item.image_url)}" alt="${esc(name)}" style="width:100%;max-height:260px;object-fit:cover;display:block;margin-top:12px;">` : ''}
+      <div style="padding:20px 20px 8px;">
+        <div style="font-size:22px;font-weight:900;color:#0f172a;line-height:1.2;">${esc(name)}</div>
+        <div style="display:flex;align-items:baseline;gap:10px;margin:10px 0;">
+          ${displayPrice ? `<div style="font-size:26px;font-weight:900;color:${hhPrice ? '#8b5cf6' : 'var(--accent,#f97316)'};">${esc(displayPrice)}</div>` : ''}
+          ${origPrice ? `<div style="font-size:16px;text-decoration:line-through;color:#94a3b8;">${esc(origPrice)}</div>` : ''}
+        </div>
+        ${desc ? `<div style="font-size:15px;color:#374151;line-height:1.6;">${esc(desc)}</div>` : ''}
+        ${item.item_style ? `<div style="margin-top:12px;font-size:13px;color:#64748b;font-style:italic;">${esc(item.item_style)}${item.brewery ? ' · ' + esc(item.brewery) : ''}</div>` : ''}
+        ${allergenHtml ? `<div style="margin-top:16px;"><div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:#94a3b8;margin-bottom:8px;">Allergens &amp; Dietary</div><div style="display:flex;gap:8px;flex-wrap:wrap;">${allergenHtml}</div></div>` : ''}
+        ${!avail ? `<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:12px 16px;font-size:14px;font-weight:700;color:#ef4444;margin-top:14px;text-align:center;">⛔ Currently Sold Out</div>` : ''}
+      </div>
+      <button onclick="document.getElementById('_item_modal').remove()" style="display:block;width:calc(100% - 40px);margin:16px 20px 0;padding:14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;font-size:15px;font-weight:700;color:#0f172a;cursor:pointer;">Close</button>
+    </div>`;
+  modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+  document.getElementById('_item_modal')?.remove();
+  document.body.appendChild(modal);
+}
+
+// ── Sold-out CSS ──────────────────────────────────────────────────────────────
 const _ps = document.createElement('style');
-_ps.textContent = '@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}';
+_ps.textContent = `
+  @keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+  @keyframes fadeInM{from{opacity:0}to{opacity:1}}
+  .item-sold-out-row { opacity: 0.55; }
+  .item-sold-out-row .item-img { filter: grayscale(80%); }
+`;
 document.head.appendChild(_ps);
+
+// ── Auto-refresh every 5 minutes ──────────────────────────────────────────────
+let _refreshTimer = null;
 
 async function render() {
   const d = await fetchData();
   if (!d) { showRestaurantSearch(); return; }
   await renderData(d);
   if (SITE_ID) loadPromos(SITE_ID);
+  // Reset item registry + restart refresh timer on each render
+  clearInterval(_refreshTimer);
+  _refreshTimer = setInterval(async () => {
+    try {
+      const fresh = await fetchData();
+      if (fresh) {
+        Object.keys(_itemRegistry).forEach(k => delete _itemRegistry[k]);
+        _itemSeq = 0;
+        await renderData(fresh);
+      }
+    } catch(e) {}
+  }, 5 * 60 * 1000);
 }
 
 
