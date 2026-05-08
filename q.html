@@ -95,6 +95,7 @@ async function init() {
 }
 
 function render(d) {
+  _scanId = d.scan_id || null;
   const main = document.getElementById('main');
   main.style.display = '';
   document.title = d.label || 'CyberCheck';
@@ -102,7 +103,11 @@ function render(d) {
   // If custom destination — show brief card then redirect
   if (d.destination_url) {
     main.innerHTML = buildRedirectCard(d);
-    setTimeout(() => { window.location.href = d.destination_url; }, 2200);
+    // Append QR tracking params so destination pages can log post-scan behavior
+    const destUrl = new URL(d.destination_url);
+    destUrl.searchParams.set('_qr', code);
+    if (d.scan_id) destUrl.searchParams.set('_sid', d.scan_id);
+    setTimeout(() => { window.location.href = destUrl.toString(); }, 2200);
     return;
   }
 
@@ -241,6 +246,29 @@ function showError(title, sub) {
     <div class="error-sub">${sub}</div>
   </div>`;
 }
+
+let _scanId   = null;
+let _scanStart = Date.now();
+let _pageViews = 1;
+
+function trackEvent(type, extra) {
+  if (!_scanId) return;
+  const payload = { scan_id: _scanId, qr_code: code, event_type: type, page_url: location.href, ...extra };
+  navigator.sendBeacon(`${API}/api/qr/track`, JSON.stringify(payload));
+}
+
+function flushTime() {
+  if (!_scanId) return;
+  const secs = Math.round((Date.now() - _scanStart) / 1000);
+  if (secs < 1) return;
+  trackEvent('time_on_page', { duration_seconds: secs, page_views: _pageViews });
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') flushTime();
+  if (document.visibilityState === 'visible') { _scanStart = Date.now(); _pageViews++; }
+});
+window.addEventListener('pagehide', flushTime);
 
 init();
 </script>

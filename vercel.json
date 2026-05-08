@@ -1,5 +1,6 @@
 {
   "rewrites": [
+    { "source": "/reviews/:site_id", "destination": "/reviews-page.html?s=:site_id" },
     { "source": "/directory", "destination": "/directory.html" },
     { "source": "/card", "destination": "/card.html" },
     { "source": "/:slug/menu", "destination": "/qr-menu.html?slug=:slug" },
