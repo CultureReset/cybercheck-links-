@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rides Dashboard</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f7fa;--card:#fff;--border:#e4e8ef;
+  --text:#0d1f2d;--muted:#6b7280;--mid:#374151;
+  --green:#2a9d5c;--green2:#1ec96b;--red:#e53e3e;
+  --gold:#f59e0b;--blue:#0096c7;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --radius:14px;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh}
+a{color:var(--blue);text-decoration:none}
+
+/* NAV */
+.nav{background:#0a2233;padding:0 24px;display:flex;align-items:center;gap:24px;height:56px;position:sticky;top:0;z-index:100}
+.nav-logo{font-size:16px;font-weight:800;color:#fff;letter-spacing:-0.3px}
+.nav-logo span{color:#2a9d5c}
+.nav-tabs{display:flex;gap:4px;margin-left:auto}
+.nav-tab{padding:7px 16px;border-radius:8px;font-size:13px;font-weight:600;color:rgba(255,255,255,0.6);cursor:pointer;transition:all .15s}
+.nav-tab.active,.nav-tab:hover{background:rgba(255,255,255,0.1);color:#fff}
+
+/* LAYOUT */
+.page{display:none;padding:28px 24px;max-width:1100px;margin:0 auto}
+.page.active{display:block}
+
+/* STATS ROW */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px 22px}
+.stat-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.stat-val{font-size:28px;font-weight:900;color:var(--text);line-height:1}
+.stat-sub{font-size:12px;color:var(--muted);margin-top:4px}
+.stat-card.green .stat-val{color:var(--green)}
+
+/* SECTION HEADER */
+.sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.sec-title{font-size:16px;font-weight:800}
+.btn{padding:9px 18px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;border:none;transition:opacity .15s}
+.btn:hover{opacity:.85}
+.btn-green{background:linear-gradient(135deg,var(--green),var(--green2));color:#fff}
+.btn-outline{background:transparent;border:1.5px solid var(--border);color:var(--mid)}
+.btn-sm{padding:6px 12px;font-size:12px}
+.btn-red{background:#fee2e2;color:var(--red);border:1px solid #fca5a5}
+
+/* TABLE */
+.table-wrap{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+table{width:100%;border-collapse:collapse}
+th{background:#f9fafb;padding:11px 16px;text-align:left;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border)}
+td{padding:13px 16px;font-size:13px;border-bottom:1px solid var(--border)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafbfc}
+
+/* BADGE */
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}
+.badge-green{background:#d1fae5;color:#065f46}
+.badge-gray{background:#f3f4f6;color:#374151}
+.badge-red{background:#fee2e2;color:#991b1b}
+.badge-yellow{background:#fef3c7;color:#92400e}
+.badge-blue{background:#dbeafe;color:#1e40af}
+
+/* TOGGLE */
+.toggle-wrap{display:flex;align-items:center;gap:8px}
+.toggle{width:42px;height:24px;background:#d1d5db;border-radius:12px;cursor:pointer;transition:background .2s;position:relative;border:none;flex-shrink:0}
+.toggle.on{background:var(--green)}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;background:#fff;border-radius:50%;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.toggle.on::after{left:21px}
+
+/* MODAL */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-bg.open{display:flex}
+.modal{background:#fff;border-radius:16px;padding:28px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto}
+.modal-title{font-size:17px;font-weight:800;margin-bottom:20px}
+.form-row{margin-bottom:14px}
+.form-row label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.4px}
+.form-row input,.form-row select,.form-row textarea{width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;color:var(--text);outline:none;transition:border-color .2s;font-family:var(--font)}
+.form-row input:focus,.form-row select:focus,.form-row textarea:focus{border-color:var(--green)}
+.form-row textarea{resize:vertical;min-height:70px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modal-actions{display:flex;gap:10px;margin-top:20px}
+.modal-actions .btn{flex:1}
+
+/* RIDE CARDS */
+.ride-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:12px}
+.ride-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px}
+.ride-route{font-size:15px;font-weight:700}
+.ride-sub{font-size:12px;color:var(--muted);margin-top:3px}
+.ride-meta{display:flex;gap:16px;font-size:13px;color:var(--mid)}
+.ride-meta span{display:flex;align-items:center;gap:4px}
+.ride-actions{display:flex;gap:8px;margin-top:14px}
+
+/* STATUS BAR */
+.status-bar{background:#d1fae5;border:1px solid #6ee7b7;border-radius:10px;padding:12px 16px;font-size:13px;font-weight:600;color:#065f46;margin-bottom:20px;display:flex;align-items:center;gap:8px}
+.status-bar.off{background:#fee2e2;border-color:#fca5a5;color:#991b1b}
+
+/* EMPTY */
+.empty{text-align:center;padding:48px 24px;color:var(--muted);font-size:14px}
+.empty-icon{font-size:36px;margin-bottom:10px}
+
+@media(max-width:700px){
+  .stats-row{grid-template-columns:1fr 1fr}
+  .form-grid{grid-template-columns:1fr}
+  nav .nav-tabs{gap:2px}
+  .nav-tab{padding:6px 10px;font-size:12px}
+}
+@media(max-width:480px){
+  .stats-row{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-logo">GCR <span>Rides</span></div>
+  <div class="nav-tabs">
+    <div class="nav-tab active" onclick="showPage('drivers')">Drivers</div>
+    <div class="nav-tab" onclick="showPage('rides')">Ride Leads</div>
+    <div class="nav-tab" onclick="showPage('settings')">Settings</div>
+  </div>
+</nav>
+
+<!-- DRIVERS PAGE -->
+<div class="page active" id="page-drivers">
+  <div class="stats-row" id="stats-row">
+    <div class="stat-card green">
+      <div class="stat-label">Today's Earnings</div>
+      <div class="stat-val" id="stat-today-earn">—</div>
+      <div class="stat-sub">after 10% platform fee</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Rides Today</div>
+      <div class="stat-val" id="stat-today-rides">—</div>
+      <div class="stat-sub">confirmed</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Earnings</div>
+      <div class="stat-val" id="stat-total-earn">—</div>
+      <div class="stat-sub">all time</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Rides</div>
+      <div class="stat-val" id="stat-total-rides">—</div>
+      <div class="stat-sub">completed</div>
+    </div>
+  </div>
+
+  <div class="sec-head">
+    <div class="sec-title">Drivers</div>
+    <button class="btn btn-green" onclick="openAddDriver()">+ Add Driver</button>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Driver</th>
+          <th>Vehicle</th>
+          <th>Capacity</th>
+          <th>Available</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="drivers-tbody">
+        <tr><td colspan="5" class="empty">Loading…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- RIDE LEADS PAGE -->
+<div class="page" id="page-rides">
+  <div class="sec-head">
+    <div class="sec-title">Ride Leads</div>
+    <div style="display:flex;gap:8px">
+      <select id="ride-filter" onchange="loadRides()" style="padding:8px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;background:#fff">
+        <option value="">All</option>
+        <option value="pending">Pending</option>
+        <option value="dispatched">Dispatched</option>
+        <option value="confirmed">Confirmed</option>
+        <option value="completed">Completed</option>
+        <option value="cancelled">Cancelled</option>
+      </select>
+      <button class="btn btn-outline btn-sm" onclick="loadRides()">Refresh</button>
+    </div>
+  </div>
+  <div id="rides-list"><div class="empty"><div class="empty-icon">🚗</div>Loading…</div></div>
+</div>
+
+<!-- SETTINGS PAGE -->
+<div class="page" id="page-settings">
+  <div style="max-width:560px">
+    <div class="sec-title" style="margin-bottom:20px">Company Settings</div>
+
+    <div class="table-wrap" style="padding:24px;margin-bottom:20px">
+      <div style="font-size:14px;font-weight:700;margin-bottom:6px">Receiving Ride Leads</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:16px">When enabled, your drivers will receive SMS lead requests from the GCR platform rotation.</div>
+      <div class="toggle-wrap">
+        <button class="toggle" id="offer-rides-toggle" onclick="toggleOfferRides()"></button>
+        <span id="offer-rides-label" style="font-size:13px;font-weight:600;">Loading…</span>
+      </div>
+    </div>
+
+    <div class="table-wrap" style="padding:24px">
+      <div style="font-size:14px;font-weight:700;margin-bottom:6px">Embed Ride Request Widget</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:14px">Drop this on any booking confirmation page so customers can schedule a ride at the same time.</div>
+      <textarea readonly style="width:100%;height:140px;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:12px;font-family:monospace;resize:none;color:var(--mid)" id="widget-snippet"></textarea>
+      <button class="btn btn-outline btn-sm" style="margin-top:10px" onclick="copySnippet()">Copy Snippet</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD DRIVER MODAL -->
+<div class="modal-bg" id="add-driver-modal">
+  <div class="modal">
+    <div class="modal-title">Add Driver</div>
+    <div class="form-row">
+      <label>Full Name</label>
+      <input type="text" id="d-name" placeholder="Mike Davis">
+    </div>
+    <div class="form-row">
+      <label>Phone Number</label>
+      <input type="tel" id="d-phone" placeholder="251-555-0101">
+    </div>
+    <div class="form-grid">
+      <div class="form-row">
+        <label>Vehicle Type</label>
+        <select id="d-vtype">
+          <option value="sedan">Sedan</option>
+          <option value="suv">SUV</option>
+          <option value="van">Van</option>
+          <option value="sprinter">Sprinter</option>
+          <option value="truck">Truck</option>
+          <option value="limo">Limo</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>Capacity (pax)</label>
+        <input type="number" id="d-cap" value="4" min="1" max="20">
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="form-row">
+        <label>Make</label>
+        <input type="text" id="d-make" placeholder="Chevrolet">
+      </div>
+      <div class="form-row">
+        <label>Model</label>
+        <input type="text" id="d-model" placeholder="Tahoe">
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="form-row">
+        <label>Color</label>
+        <input type="text" id="d-color" placeholder="Silver">
+      </div>
+      <div class="form-row">
+        <label>Plate</label>
+        <input type="text" id="d-plate" placeholder="ABC-1234">
+      </div>
+    </div>
+    <div class="form-row">
+      <label>Notes (wheelchair accessible, child seat, etc.)</label>
+      <textarea id="d-notes" placeholder="Optional…"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('add-driver-modal')">Cancel</button>
+      <button class="btn btn-green" onclick="saveDriver()">Add Driver</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API      = 'https://cybercheck-api-database.vercel.app';
+const TOKEN    = localStorage.getItem('cc_token') || '';
+const SITE_ID  = new URLSearchParams(location.search).get('site_id') || localStorage.getItem('cc_site_id') || '';
+
+const headers = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + TOKEN };
+
+let _offerRides = false;
+
+// ── PAGE NAV ──────────────────────────────────────────────────
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  event.target.classList.add('active');
+  if (name === 'rides') loadRides();
+  if (name === 'settings') loadSettings();
+}
+
+// ── INIT ──────────────────────────────────────────────────────
+async function init() {
+  await Promise.all([loadStats(), loadDrivers()]);
+}
+
+// ── STATS ─────────────────────────────────────────────────────
+async function loadStats() {
+  try {
+    const r = await fetch(`${API}/api/rides/stats?site_id=${SITE_ID}`, { headers });
+    const d = await r.json();
+    document.getElementById('stat-today-earn').textContent  = '$' + parseFloat(d.today_earnings || 0).toFixed(2);
+    document.getElementById('stat-today-rides').textContent = d.today_rides || 0;
+    document.getElementById('stat-total-earn').textContent  = '$' + parseFloat(d.total_earnings || 0).toFixed(2);
+    document.getElementById('stat-total-rides').textContent = d.completed_rides || 0;
+  } catch(e) {}
+}
+
+// ── DRIVERS ───────────────────────────────────────────────────
+async function loadDrivers() {
+  const tbody = document.getElementById('drivers-tbody');
+  try {
+    const r = await fetch(`${API}/api/rides/drivers?site_id=${SITE_ID}`, { headers });
+    const drivers = await r.json();
+    if (!drivers.length) {
+      tbody.innerHTML = '<tr><td colspan="5"><div class="empty"><div class="empty-icon">👤</div>No drivers yet. Add your first driver.</div></td></tr>';
+      return;
+    }
+    tbody.innerHTML = drivers.map(d => `
+      <tr>
+        <td>
+          <div style="font-weight:700">${esc(d.name)}</div>
+          <div style="font-size:12px;color:var(--muted)">${esc(d.phone)}</div>
+        </td>
+        <td>
+          <div>${[d.vehicle_color, d.vehicle_make, d.vehicle_model].filter(Boolean).map(esc).join(' ') || '—'}</div>
+          ${d.vehicle_plate ? `<div style="font-size:12px;color:var(--muted)">${esc(d.vehicle_plate)}</div>` : ''}
+        </td>
+        <td>${d.capacity || 4} pax</td>
+        <td>
+          <div class="toggle-wrap">
+            <button class="toggle ${d.available ? 'on' : ''}" onclick="toggleAvailable('${d.id}', ${!d.available}, this)"></button>
+            <span style="font-size:12px;color:var(--muted)">${d.available ? 'On Duty' : 'Off Duty'}</span>
+          </div>
+        </td>
+        <td>
+          <button class="btn btn-red btn-sm" onclick="removeDriver('${d.id}')">Remove</button>
+        </td>
+      </tr>
+    `).join('');
+  } catch(e) {
+    tbody.innerHTML = '<tr><td colspan="5" style="color:red;padding:16px">Failed to load drivers</td></tr>';
+  }
+}
+
+async function toggleAvailable(driverId, newVal, btn) {
+  btn.classList.toggle('on', newVal);
+  btn.nextElementSibling.textContent = newVal ? 'On Duty' : 'Off Duty';
+  await fetch(`${API}/api/rides/drivers/${driverId}`, {
+    method: 'PATCH', headers,
+    body: JSON.stringify({ available: newVal })
+  });
+}
+
+async function removeDriver(driverId) {
+  if (!confirm('Remove this driver?')) return;
+  await fetch(`${API}/api/rides/drivers/${driverId}`, { method: 'DELETE', headers });
+  loadDrivers();
+}
+
+function openAddDriver() { document.getElementById('add-driver-modal').classList.add('open'); }
+
+async function saveDriver() {
+  const body = {
+    site_id:       SITE_ID,
+    name:          document.getElementById('d-name').value.trim(),
+    phone:         document.getElementById('d-phone').value.trim(),
+    vehicle_type:  document.getElementById('d-vtype').value,
+    vehicle_make:  document.getElementById('d-make').value.trim(),
+    vehicle_model: document.getElementById('d-model').value.trim(),
+    vehicle_color: document.getElementById('d-color').value.trim(),
+    vehicle_plate: document.getElementById('d-plate').value.trim(),
+    capacity:      document.getElementById('d-cap').value,
+    notes:         document.getElementById('d-notes').value.trim(),
+  };
+  if (!body.name || !body.phone) { alert('Name and phone are required'); return; }
+  const r = await fetch(`${API}/api/rides/drivers`, { method: 'POST', headers, body: JSON.stringify(body) });
+  if (r.ok) {
+    closeModal('add-driver-modal');
+    loadDrivers();
+  } else {
+    const d = await r.json();
+    alert(d.error || 'Failed to add driver');
+  }
+}
+
+// ── RIDE LEADS ────────────────────────────────────────────────
+async function loadRides() {
+  const list   = document.getElementById('rides-list');
+  const status = document.getElementById('ride-filter').value;
+  list.innerHTML = '<div class="empty"><div class="empty-icon">🚗</div>Loading…</div>';
+  try {
+    const url = `${API}/api/rides?limit=50${status ? '&status='+status : ''}`;
+    const r   = await fetch(url, { headers });
+    const rides = await r.json();
+    if (!rides.length) {
+      list.innerHTML = '<div class="empty"><div class="empty-icon">🚗</div>No ride leads yet.</div>';
+      return;
+    }
+    list.innerHTML = rides.map(ride => renderRideCard(ride)).join('');
+  } catch(e) {
+    list.innerHTML = '<div class="empty" style="color:red">Failed to load rides</div>';
+  }
+}
+
+function renderRideCard(r) {
+  const badgeMap = {
+    pending:      'badge-yellow',
+    dispatched:   'badge-blue',
+    confirmed:    'badge-green',
+    completed:    'badge-green',
+    cancelled:    'badge-red',
+    no_coverage:  'badge-red',
+    no_drivers:   'badge-red',
+  };
+  const badge = `<span class="badge ${badgeMap[r.status] || 'badge-gray'}">${r.status}</span>`;
+  const dt    = r.created_at ? new Date(r.created_at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',hour12:true}) : '';
+  const pickup = r.pickup_time ? new Date(r.pickup_time).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',hour12:true}) : 'Flexible';
+  const price  = r.price ? `$${parseFloat(r.price).toFixed(2)}` : '—';
+
+  return `<div class="ride-card">
+    <div class="ride-top">
+      <div>
+        <div class="ride-route">${esc(r.pickup_address)} → ${esc(r.destination)}</div>
+        <div class="ride-sub">${esc(r.customer_name || 'Guest')} · ${esc(r.customer_phone)} · ${r.passengers||1} pax · ${pickup}</div>
+      </div>
+      ${badge}
+    </div>
+    <div class="ride-meta">
+      <span>💰 ${price}</span>
+      <span>📋 ${esc(r.source||'direct')}</span>
+      <span>🕐 ${dt}</span>
+    </div>
+    ${r.status === 'confirmed' ? `<div class="ride-actions">
+      <button class="btn btn-green btn-sm" onclick="markStatus('${r.id}','en_route')">En Route</button>
+      <button class="btn btn-outline btn-sm" onclick="markStatus('${r.id}','completed')">Complete</button>
+      <button class="btn btn-red btn-sm" onclick="markStatus('${r.id}','cancelled')">Cancel</button>
+    </div>` : ''}
+    ${r.status === 'en_route' ? `<div class="ride-actions">
+      <button class="btn btn-green btn-sm" onclick="markStatus('${r.id}','completed')">Mark Complete</button>
+    </div>` : ''}
+  </div>`;
+}
+
+async function markStatus(rideId, status) {
+  await fetch(`${API}/api/rides/${rideId}`, {
+    method: 'PATCH', headers,
+    body: JSON.stringify({ status })
+  });
+  loadRides();
+}
+
+// ── SETTINGS ──────────────────────────────────────────────────
+async function loadSettings() {
+  // Check current offer_rides status from businesses table
+  try {
+    const r = await fetch(`${API}/api/gcr/business/${SITE_ID}`, { headers });
+    const d = await r.json();
+    _offerRides = d.offer_rides || false;
+    updateOfferRidesUI();
+  } catch(e) {}
+
+  // Widget snippet
+  document.getElementById('widget-snippet').value =
+`<!-- GCR Ride Request Widget -->
+<div id="gcr-ride-request"
+     data-site-id="${SITE_ID}"
+     data-pickup=""
+     data-destination=""
+     data-pax="1">
+</div>
+<script src="https://cybercheck-links.vercel.app/js/ride-request-widget.js"><\/script>`;
+}
+
+function updateOfferRidesUI() {
+  const tog = document.getElementById('offer-rides-toggle');
+  const lbl = document.getElementById('offer-rides-label');
+  tog.classList.toggle('on', _offerRides);
+  lbl.textContent = _offerRides ? 'Active — receiving leads' : 'Inactive — not in rotation';
+}
+
+async function toggleOfferRides() {
+  _offerRides = !_offerRides;
+  updateOfferRidesUI();
+  await fetch(`${API}/api/rides/company/settings`, {
+    method: 'PATCH', headers,
+    body: JSON.stringify({ site_id: SITE_ID, offer_rides: _offerRides })
+  });
+}
+
+function copySnippet() {
+  const el = document.getElementById('widget-snippet');
+  el.select();
+  document.execCommand('copy');
+  event.target.textContent = 'Copied!';
+  setTimeout(() => event.target.textContent = 'Copy Snippet', 2000);
+}
+
+// ── UTIL ──────────────────────────────────────────────────────
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function esc(s) { if(!s) return ''; const d=document.createElement('div'); d.textContent=String(s); return d.innerHTML; }
+
+document.querySelectorAll('.modal-bg').forEach(m => m.addEventListener('click', e => { if(e.target === m) m.classList.remove('open'); }));
+
+init();
+</script>
+</body>
+</html>
