@@ -10,6 +10,7 @@
     { "source": "/:slug/menu-photo", "destination": "/mobile_menu_with_photos.html?slug=:slug" },
     { "source": "/:slug/home", "destination": "/mobile_restaurant_homepage.html?slug=:slug" },
     { "source": "/:slug/links", "destination": "/links-page.html?slug=:slug" },
-    { "source": "/:slug/edit", "destination": "/restaurant-editor.html" }
+    { "source": "/:slug/edit", "destination": "/restaurant-editor.html" },
+    { "source": "/:slug/book", "destination": "/photographer-booking.html?slug=:slug" }
   ]
 }
