@@ -1160,6 +1160,51 @@ async function renderData(d) {
       return `<div style="${cssVars};border-radius:16px;overflow:hidden;">${html}</div>`;
     }
 
+    // ── Ads — fetch if free tier (is_free_tier not explicitly false) ──
+    const isFree = entity.is_free_tier !== false && !entity.is_sponsored;
+    let _ads = [];
+    if (isFree) {
+      try {
+        const ar = await fetch(`${API}/api/gcr/ads?limit=6`);
+        const aj = await ar.json();
+        _ads = aj.ads || [];
+      } catch(_) {}
+    }
+
+    // Ad card renderer
+    function renderAdCard(ad, idx) {
+      if (!ad) return '';
+      // Fire impression pixel async (non-blocking)
+      fetch(`${API}/api/gcr/ads/${ad.id}/impression`, { method: 'POST' }).catch(() => {});
+      return `<div class="gcr-ad-card" style="
+        margin:8px 0;border-radius:14px;overflow:hidden;
+        background:linear-gradient(135deg,#1a2332,#0f1929);
+        border:1px solid rgba(255,255,255,.08);
+        position:relative;
+      ">
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;
+          color:rgba(255,255,255,.35);padding:8px 14px 0;text-align:right;">Sponsored</div>
+        <div style="display:flex;align-items:center;gap:14px;padding:10px 14px 14px;">
+          ${ad.image_url
+            ? `<img src="${ad.image_url.replace(/"/g,'&quot;')}" alt="" style="width:64px;height:64px;border-radius:10px;object-fit:cover;flex-shrink:0;" loading="lazy" onerror="this.style.display='none'">`
+            : ad.logo_url
+              ? `<img src="${ad.logo_url.replace(/"/g,'&quot;')}" alt="" style="width:54px;height:54px;border-radius:10px;object-fit:contain;background:#fff;padding:4px;flex-shrink:0;" loading="lazy" onerror="this.style.display='none'">`
+              : ''
+          }
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:15px;font-weight:800;color:#f1f5f9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(ad.advertiser_name || '')}</div>
+            ${ad.tagline ? `<div style="font-size:12px;color:rgba(255,255,255,.6);margin-top:2px;line-height:1.4;">${esc(ad.tagline)}</div>` : ''}
+            ${ad.badge_text ? `<span style="display:inline-block;margin-top:5px;background:rgba(251,191,36,.15);color:#fbbf24;border:1px solid rgba(251,191,36,.3);border-radius:999px;font-size:10px;font-weight:700;padding:2px 8px;">${esc(ad.badge_text)}</span>` : ''}
+          </div>
+          ${ad.cta_url ? `<a href="${ad.cta_url.replace(/"/g,'&quot;')}" target="_blank" rel="noopener"
+            onclick="fetch('${API}/api/gcr/ads/${ad.id}/click',{method:'POST'}).catch(()=>{})"
+            style="flex-shrink:0;background:var(--primary,#3b82f6);color:#fff;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap;">
+            ${esc(ad.cta_text || 'Learn More')}
+          </a>` : ''}
+        </div>
+      </div>`;
+    }
+
     // Build all possible modules
     const allModules = {
       catch_of_day: () => { if (!mods.catch_of_day) return null; const h = renderCatchOfDay(d); return h ? { html: wrapModuleStyle('catch_of_day', h) } : null; },
@@ -1187,8 +1232,22 @@ async function renderData(d) {
       return;
     }
 
+    // Inject ads throughout: every 2 content blocks, insert an ad
+    let finalBlocks = [];
+    let adIdx = 0;
+    blocks.forEach((block, i) => {
+      finalBlocks.push(block);
+      if (isFree && _ads.length && (i + 1) % 2 === 0 && adIdx < _ads.length) {
+        finalBlocks.push(renderAdCard(_ads[adIdx++], adIdx));
+      }
+    });
+    // Always add one ad at the very bottom if free tier and we have ads left
+    if (isFree && _ads.length && adIdx < _ads.length) {
+      finalBlocks.push(renderAdCard(_ads[adIdx], adIdx));
+    }
+
     buildTabs(tabs);
-    contentWrap.innerHTML = '<div class="section-wrap">' + blocks.join('') + '</div>';
+    contentWrap.innerHTML = '<div class="section-wrap">' + finalBlocks.join('') + '</div>';
 
   } catch (err) {
     contentWrap.innerHTML = `<div class="state-msg">Could not load menu.<br><small>${esc(err.message)}</small></div>`;
