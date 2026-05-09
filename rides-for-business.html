@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GCR Rides for Business — Get Ride Leads Texted to Your Drivers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+:root{
+  --green:#2a9d5c;--green2:#1ec96b;--dark:#0a2233;
+  --text:#0d1f2d;--muted:#4a6070;--dim:#8faabb;
+  --bg:#f5f0e8;--card:#fff;--border:rgba(0,70,100,0.1);
+  --font:'Inter',sans-serif;--radius:16px;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);overflow-x:hidden;line-height:1.6}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:200;padding:0 40px;height:60px;display:flex;align-items:center;justify-content:space-between;background:rgba(10,34,51,0.97);backdrop-filter:blur(20px);border-bottom:1px solid rgba(255,255,255,0.07)}
+.nav-logo{font-size:18px;font-weight:900;color:#fff;letter-spacing:-.5px}
+.nav-logo span{color:var(--green2)}
+.nav-links{display:flex;gap:28px}
+.nav-links a{color:rgba(255,255,255,0.55);font-size:13px;font-weight:500;text-decoration:none;transition:color .2s}
+.nav-links a:hover{color:#fff}
+.nav-cta{background:linear-gradient(135deg,var(--green),var(--green2));color:#fff;padding:9px 20px;border-radius:8px;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap}
+@media(max-width:700px){.nav-links{display:none}.nav{padding:0 20px}}
+
+/* HERO */
+.hero{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  padding:120px 24px 100px;position:relative;overflow:hidden;
+  background:linear-gradient(180deg,#0a2233 0%,#0e3a54 35%,#1a6e8a 65%,#3ab07a 88%,var(--bg) 100%);
+}
+.hero-sun{position:absolute;top:8%;left:50%;transform:translateX(-50%);width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,#fff7a0 0%,#ffd166 40%,#f4a261 80%,transparent 100%);box-shadow:0 0 100px 50px rgba(255,200,80,0.2),0 0 200px 100px rgba(255,180,60,0.08);pointer-events:none}
+.hero-glow{position:absolute;top:60%;left:50%;transform:translateX(-50%);width:1400px;height:300px;background:radial-gradient(ellipse,rgba(245,240,232,0.5) 0%,transparent 65%);pointer-events:none}
+.hero-inner{position:relative;z-index:1;max-width:1000px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center}
+.hero-left h1{font-size:clamp(38px,5vw,62px);font-weight:900;color:#fff;line-height:1.05;letter-spacing:-2px;margin-bottom:20px}
+.hero-left h1 em{font-style:normal;color:var(--green2)}
+.hero-left p{font-size:17px;color:rgba(255,255,255,0.8);margin-bottom:32px;line-height:1.75}
+.hero-btns{display:flex;gap:14px;flex-wrap:wrap}
+.btn-primary{display:inline-block;background:linear-gradient(135deg,var(--green),var(--green2));color:#fff;padding:14px 28px;border-radius:10px;font-size:15px;font-weight:800;text-decoration:none;transition:opacity .2s}
+.btn-primary:hover{opacity:.88}
+.btn-ghost{display:inline-block;color:rgba(255,255,255,0.8);border:1.5px solid rgba(255,255,255,0.25);padding:13px 24px;border-radius:10px;font-size:14px;font-weight:600;text-decoration:none;transition:all .2s}
+.btn-ghost:hover{border-color:rgba(255,255,255,0.6);color:#fff}
+
+/* SMS CARD */
+.sms-card{background:#fff;border-radius:20px;padding:22px;box-shadow:0 12px 48px rgba(0,0,0,0.15);max-width:320px;margin-left:auto}
+.sms-header{display:flex;align-items:center;gap:10px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #f0f0f0}
+.sms-avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--green),var(--green2));display:flex;align-items:center;justify-content:center;font-size:18px}
+.sms-from{font-size:14px;font-weight:700;color:var(--text)}
+.sms-sub{font-size:11px;color:var(--dim);margin-top:2px}
+.sms-msgs{display:flex;flex-direction:column;gap:10px}
+.sms-bubble{padding:10px 14px;border-radius:16px;font-size:13px;line-height:1.45}
+.sms-in{background:#f0f0f0;color:var(--text);border-radius:16px 16px 16px 4px}
+.sms-out{background:linear-gradient(135deg,var(--green),var(--green2));color:#fff;border-radius:16px 16px 4px 16px}
+.sms-time{font-size:10px;color:var(--dim);margin-top:2px}
+@media(max-width:900px){.hero-inner{grid-template-columns:1fr}.sms-card{display:none}}
+
+/* SHARED */
+section{padding:96px 24px}
+.container{max-width:1100px;margin:0 auto}
+.section-tag{display:inline-block;padding:5px 14px;border-radius:100px;font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:16px;background:rgba(42,157,92,0.1);border:1px solid rgba(42,157,92,0.25);color:var(--green)}
+.section-head{text-align:center;margin-bottom:64px}
+.section-head h2{font-size:clamp(28px,4vw,46px);font-weight:900;letter-spacing:-1.5px;line-height:1.1;margin-bottom:14px}
+.section-head p{font-size:16px;color:var(--muted);max-width:640px;margin:0 auto;line-height:1.75}
+
+/* HOW IT WORKS */
+.how-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.how-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:28px 24px;position:relative}
+.how-num{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--green),var(--green2));color:#fff;font-size:18px;font-weight:900;display:flex;align-items:center;justify-content:center;margin-bottom:16px}
+.how-card h3{font-size:16px;font-weight:800;margin-bottom:8px}
+.how-card p{font-size:13px;color:var(--muted);line-height:1.6}
+.how-arrow{position:absolute;right:-14px;top:36px;font-size:20px;color:var(--green);z-index:1}
+@media(max-width:900px){.how-grid{grid-template-columns:1fr 1fr}.how-arrow{display:none}}
+@media(max-width:500px){.how-grid{grid-template-columns:1fr}}
+
+/* COMPARISON */
+.comp-wrap{background:#fff}
+.comp-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px}
+.comp-card{background:var(--bg);border:1.5px solid var(--border);border-radius:var(--radius);padding:32px 28px}
+.comp-card.featured{background:#fff;border-color:var(--green);box-shadow:0 8px 32px rgba(42,157,92,0.12)}
+.comp-title{font-size:17px;font-weight:800;margin-bottom:20px;padding-bottom:16px;border-bottom:2px solid var(--border)}
+.comp-card.featured .comp-title{color:var(--green);border-color:var(--green)}
+.comp-item{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--muted);margin-bottom:12px;line-height:1.5}
+.comp-item .icon{flex-shrink:0;margin-top:1px}
+@media(max-width:800px){.comp-grid{grid-template-columns:1fr}}
+
+/* EARNINGS */
+.earn-wrap{background:linear-gradient(135deg,rgba(42,157,92,0.06),rgba(42,157,92,0.02));border-radius:20px;padding:48px;margin-bottom:40px}
+.earn-table{width:100%;border-collapse:collapse}
+.earn-table th{background:var(--green);color:#fff;padding:13px 18px;text-align:left;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.earn-table th:not(:first-child){text-align:right}
+.earn-table td{padding:13px 18px;border-bottom:1px solid var(--border);font-size:14px}
+.earn-table td:not(:first-child){text-align:right}
+.earn-table tr:last-child td{border-bottom:none;font-weight:800;background:rgba(42,157,92,0.06)}
+.earn-table .green{color:var(--green);font-weight:800}
+.earn-compare{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.earn-box{background:#fff;border:1.5px solid var(--border);border-radius:14px;padding:28px;border-left:4px solid var(--green)}
+.earn-box.gray{border-left-color:#cbd5e1}
+.earn-box-label{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px}
+.earn-box-val{font-size:32px;font-weight:900;color:var(--text);margin-bottom:6px}
+.earn-box-sub{font-size:13px;color:var(--muted)}
+@media(max-width:700px){.earn-compare{grid-template-columns:1fr}.earn-wrap{padding:24px}}
+
+/* ROTATION */
+.rotation-wrap{max-width:560px;margin:0 auto 48px}
+.queue-item{display:flex;justify-content:space-between;align-items:center;background:#fff;border:1.5px solid var(--border);border-radius:12px;padding:16px 20px;margin-bottom:12px}
+.queue-item.active{border-color:var(--green);background:rgba(42,157,92,0.04)}
+.queue-left .pos{font-size:11px;font-weight:700;color:var(--dim);text-transform:uppercase;margin-bottom:4px}
+.queue-left .name{font-size:15px;font-weight:700}
+.queue-right{font-size:12px;color:var(--dim)}
+.rotation-note{background:rgba(42,157,92,0.08);border:1.5px solid rgba(42,157,92,0.2);border-radius:14px;padding:24px 28px;font-size:14px;color:var(--muted);line-height:1.8;text-align:center}
+.rotation-note strong{color:var(--text)}
+
+/* FEATURES GRID */
+.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.feat-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:28px 24px}
+.feat-icon{font-size:28px;margin-bottom:14px}
+.feat-card h3{font-size:15px;font-weight:800;margin-bottom:8px}
+.feat-card p{font-size:13px;color:var(--muted);line-height:1.6}
+@media(max-width:800px){.feat-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:500px){.feat-grid{grid-template-columns:1fr}}
+
+/* PRICING */
+.pricing-grid{display:grid;grid-template-columns:1fr 1fr;gap:32px;max-width:800px;margin:0 auto}
+.price-card{background:#fff;border:1.5px solid var(--border);border-radius:20px;padding:40px 36px;text-align:center}
+.price-card.featured{border-color:var(--green);box-shadow:0 8px 40px rgba(42,157,92,0.15)}
+.price-tag{display:inline-block;background:var(--green);color:#fff;font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;padding:4px 12px;border-radius:20px;margin-bottom:16px}
+.price-name{font-size:20px;font-weight:900;margin-bottom:8px}
+.price-val{font-size:48px;font-weight:900;color:var(--green);line-height:1;margin-bottom:6px}
+.price-val sup{font-size:22px;vertical-align:super}
+.price-period{font-size:13px;color:var(--dim);margin-bottom:24px}
+.price-items{list-style:none;text-align:left;margin-bottom:32px;display:flex;flex-direction:column;gap:10px}
+.price-items li{font-size:14px;color:var(--muted);display:flex;gap:10px;align-items:flex-start}
+.price-items li .ck{color:var(--green);font-weight:800;flex-shrink:0}
+@media(max-width:600px){.pricing-grid{grid-template-columns:1fr}}
+
+/* CTA SECTION */
+.cta-section{background:linear-gradient(135deg,#0a2233,#0e3a54);text-align:center;padding:100px 24px}
+.cta-section h2{font-size:clamp(28px,4vw,48px);font-weight:900;color:#fff;letter-spacing:-1.5px;margin-bottom:16px}
+.cta-section p{font-size:16px;color:rgba(255,255,255,0.7);max-width:520px;margin:0 auto 36px;line-height:1.75}
+.cta-btns{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+
+/* FOOTER */
+footer{background:var(--dark);color:rgba(255,255,255,0.45);text-align:center;padding:36px 24px;font-size:13px}
+footer a{color:var(--green2);text-decoration:none}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">GCR <span>Rides</span></div>
+  <div class="nav-links">
+    <a href="#how">How It Works</a>
+    <a href="#earnings">Earnings</a>
+    <a href="#rotation">The Rotation</a>
+    <a href="#pricing">Pricing</a>
+  </div>
+  <a href="/signup.html?type=taxi" class="nav-cta">Get In The Rotation →</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-sun"></div>
+  <div class="hero-glow"></div>
+  <div class="hero-inner">
+    <div class="hero-left">
+      <h1>Every booking on the Gulf Coast is a <em>ride lead</em></h1>
+      <p>Local taxi and transportation companies get SMS leads from every charter, rental, restaurant, and event booking on GCR. You set your price. You keep 90%. Fair rotation — no algorithm games.</p>
+      <div class="hero-btns">
+        <a href="/signup.html?type=taxi" class="btn-primary">Join the Rotation</a>
+        <a href="#how" class="btn-ghost">See How It Works ↓</a>
+      </div>
+    </div>
+    <div>
+      <div class="sms-card">
+        <div class="sms-header">
+          <div class="sms-avatar">🚗</div>
+          <div>
+            <div class="sms-from">GCR Ride Lead</div>
+            <div class="sms-sub">Live example</div>
+          </div>
+        </div>
+        <div class="sms-msgs">
+          <div>
+            <div class="sms-bubble sms-in">🚗 GCR RIDE REQUEST<br>4 pax · Sat Jun 14 · 9:35am<br>Pickup: 123 Beach Blvd<br>Drop: Circle Boats Marina<br><br>Reply with price or PASS. 5 min.</div>
+            <div class="sms-time">Delivered</div>
+          </div>
+          <div class="sms-bubble sms-out">40</div>
+          <div class="sms-bubble sms-in">✓ Customer confirmed your $40 bid!<br>You earn: $36<br><br>Customer: Sarah · 251-555-0192<br>💳 Payment link sent to customer ✓</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how" style="background:#fff">
+  <div class="container">
+    <div class="section-head">
+      <div class="section-tag">Simple</div>
+      <h2>How It Works</h2>
+      <p>Four steps from lead to payment. No app. No dashboard required. Just your phone.</p>
+    </div>
+    <div class="how-grid">
+      <div class="how-card">
+        <div class="how-num">1</div>
+        <h3>Tourist Requests a Ride</h3>
+        <p>Someone books a boat, restaurant, or event on GCR and adds a ride — or goes directly to gulfcoastradar.com/rides.</p>
+        <div class="how-arrow">→</div>
+      </div>
+      <div class="how-card">
+        <div class="how-num">2</div>
+        <h3>Your Driver Gets a Text</h3>
+        <p>The system finds your company in the rotation and texts your available driver with full ride details — pax, pickup, destination, time.</p>
+        <div class="how-arrow">→</div>
+      </div>
+      <div class="how-card">
+        <div class="how-num">3</div>
+        <h3>Driver Replies with Price</h3>
+        <p>Driver texts back their price (e.g. "40"). Customer gets the bid and replies YES or NO. 5-minute window.</p>
+        <div class="how-arrow">→</div>
+      </div>
+      <div class="how-card">
+        <div class="how-num">4</div>
+        <h3>Payment Sent Automatically</h3>
+        <p>Customer pays via a Stripe link sent in the confirmation text. Money goes to your connected account. GCR takes 10%.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARISON -->
+<section style="background:var(--bg)">
+  <div class="container">
+    <div class="section-head">
+      <div class="section-tag">The Difference</div>
+      <h2>Stop Getting Squeezed</h2>
+      <p>Uber takes 30%. Traditional taxi gets no leads. GCR gives you both — leads and fair pay.</p>
+    </div>
+    <div class="comp-grid">
+      <div class="comp-card">
+        <div class="comp-title">❌ Uber / Lyft</div>
+        <div class="comp-item"><span class="icon">✗</span> Takes 25–30% cut</div>
+        <div class="comp-item"><span class="icon">✗</span> Algorithm sets your price</div>
+        <div class="comp-item"><span class="icon">✗</span> No customer relationship</div>
+        <div class="comp-item"><span class="icon">✗</span> Can deactivate you anytime</div>
+        <div class="comp-item"><span class="icon">✗</span> Surge pricing you don't control</div>
+      </div>
+      <div class="comp-card">
+        <div class="comp-title">🚕 Traditional Taxi</div>
+        <div class="comp-item"><span class="icon">✗</span> No digital presence</div>
+        <div class="comp-item"><span class="icon">✗</span> Tourists can't find you</div>
+        <div class="comp-item"><span class="icon">✗</span> No automated leads</div>
+        <div class="comp-item"><span class="icon">✗</span> No online payment</div>
+        <div class="comp-item"><span class="icon">✗</span> Stuck waiting for calls</div>
+      </div>
+      <div class="comp-card featured">
+        <div class="comp-title">✅ GCR Rides</div>
+        <div class="comp-item"><span class="icon">✓</span> <strong>10% flat — you keep 90%</strong></div>
+        <div class="comp-item"><span class="icon">✓</span> <strong>You set your own price every ride</strong></div>
+        <div class="comp-item"><span class="icon">✓</span> Own your customer relationship</div>
+        <div class="comp-item"><span class="icon">✓</span> Fair rotation — no paid placement</div>
+        <div class="comp-item"><span class="icon">✓</span> Instant Stripe payment on confirm</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- EARNINGS -->
+<section id="earnings" style="background:#fff">
+  <div class="container">
+    <div class="section-head">
+      <div class="section-tag">Transparent</div>
+      <h2>Real Earnings Breakdown</h2>
+      <p>Every ride is different. You name your price. Here's what a typical day looks like.</p>
+    </div>
+    <div class="earn-wrap">
+      <table class="earn-table">
+        <thead>
+          <tr>
+            <th>Ride</th>
+            <th>Your Price</th>
+            <th>Platform Fee (10%)</th>
+            <th>You Keep (90%)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Boat charter pickup</td>
+            <td>$40</td>
+            <td>$4</td>
+            <td class="green">$36</td>
+          </tr>
+          <tr>
+            <td>Airport transfer</td>
+            <td>$55</td>
+            <td>$5.50</td>
+            <td class="green">$49.50</td>
+          </tr>
+          <tr>
+            <td>Dinner reservation</td>
+            <td>$35</td>
+            <td>$3.50</td>
+            <td class="green">$31.50</td>
+          </tr>
+          <tr>
+            <td>Vacation rental checkout</td>
+            <td>$45</td>
+            <td>$4.50</td>
+            <td class="green">$40.50</td>
+          </tr>
+          <tr>
+            <td><strong>Total (1 day, 4 rides)</strong></td>
+            <td><strong>$175</strong></td>
+            <td><strong>$17.50</strong></td>
+            <td class="green"><strong>$157.50</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="earn-compare">
+      <div class="earn-box">
+        <div class="earn-box-label">✅ GCR Rides — 4 rides</div>
+        <div class="earn-box-val">$157.50</div>
+        <div class="earn-box-sub">You keep 90% · You set the price<br><strong style="color:var(--green)">× 250 days = $39,375/year</strong></div>
+      </div>
+      <div class="earn-box gray">
+        <div class="earn-box-label">❌ Uber/Lyft — same 4 rides</div>
+        <div class="earn-box-val" style="color:#64748b">~$122.50</div>
+        <div class="earn-box-sub">You keep ~70% · Algorithm sets price<br>× 250 days = ~$30,625/year</div>
+      </div>
+    </div>
+    <div style="background:rgba(42,157,92,0.08);border:1.5px solid rgba(42,157,92,0.2);border-radius:14px;padding:24px;text-align:center;margin-top:24px">
+      <div style="font-size:26px;font-weight:900;color:var(--green);margin-bottom:6px">+$8,750/year per driver</div>
+      <div style="font-size:14px;color:var(--muted)">That's the difference between GCR (90%) and Uber (70%) on a typical beach-town day. And you name your price every single ride.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ROTATION -->
+<section id="rotation" style="background:var(--bg)">
+  <div class="container">
+    <div class="section-head">
+      <div class="section-tag">Fair</div>
+      <h2>The Rotation System</h2>
+      <p>Every company gets a fair shot. No paid placement. No exclusivity. No algorithm games.</p>
+    </div>
+    <div class="rotation-wrap">
+      <div class="queue-item active">
+        <div class="queue-left">
+          <div class="pos">1st in queue — Next lead goes here</div>
+          <div class="name">Gulf Coast Rides</div>
+        </div>
+        <div class="queue-right">Last lead: 3 hrs ago</div>
+      </div>
+      <div class="queue-item">
+        <div class="queue-left">
+          <div class="pos">2nd in queue</div>
+          <div class="name">Orange Beach Taxi</div>
+        </div>
+        <div class="queue-right">Last lead: 1 hr ago</div>
+      </div>
+      <div class="queue-item">
+        <div class="queue-left">
+          <div class="pos">3rd in queue</div>
+          <div class="name">Gulf Shores Transport</div>
+        </div>
+        <div class="queue-right">Last lead: 30 min ago</div>
+      </div>
+    </div>
+    <div class="rotation-note">
+      <strong>Lead comes in → company with longest wait gets the SMS first.</strong><br><br>
+      Driver has 5 minutes to reply with their price. No reply? Lead rotates automatically to the next company. <strong>Nobody pays extra for placement. Nobody gets excluded.</strong> The company that worked longest ago gets the next shot. That's it.
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section style="background:#fff">
+  <div class="container">
+    <div class="section-head">
+      <div class="section-tag">Everything Included</div>
+      <h2>Built for Beach Town Operators</h2>
+      <p>No app to download. No training. Just a phone number and a Stripe account.</p>
+    </div>
+    <div class="feat-grid">
+      <div class="feat-card">
+        <div class="feat-icon">📱</div>
+        <h3>SMS Only</h3>
+        <p>Drivers get leads by text and reply by text. No app, no smartphone required. Works on any phone.</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon">💰</div>
+        <h3>Instant Payment</h3>
+        <p>Stripe payment link sent to customer automatically on confirmation. Money hits your account same day.</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon">🔄</div>
+        <h3>Fair Rotation</h3>
+        <p>Longest-waiting company gets the next lead. No favoritism, no fees for priority, no games.</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon">🚗</div>
+        <h3>Multiple Drivers</h3>
+        <p>Add as many drivers as you want. They toggle on/off duty via dashboard. Only on-duty drivers get dispatched.</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon">📍</div>
+        <h3>Platform-Wide Leads</h3>
+        <p>Every charter, rental, restaurant, venue, and event booking on GCR can generate a ride lead for your company.</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon">🎯</div>
+        <h3>You Set the Price</h3>
+        <p>Prices fluctuate in a beach town. You decide what to charge for each ride based on distance, time, and demand.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section id="pricing" style="background:var(--bg)">
+  <div class="container">
+    <div class="section-head">
+      <div class="section-tag">Pricing</div>
+      <h2>Simple, Transparent Pricing</h2>
+      <p>No monthly fees to get started. Pay only when you earn.</p>
+    </div>
+    <div class="pricing-grid">
+      <div class="price-card">
+        <div class="price-name">Pay Per Ride</div>
+        <div class="price-val"><sup>10</sup>%</div>
+        <div class="price-period">per completed ride · no monthly fee</div>
+        <ul class="price-items">
+          <li><span class="ck">✓</span> Unlimited drivers</li>
+          <li><span class="ck">✓</span> Full SMS dispatch system</li>
+          <li><span class="ck">✓</span> Fair rotation queue</li>
+          <li><span class="ck">✓</span> Stripe payment links</li>
+          <li><span class="ck">✓</span> Driver dashboard</li>
+          <li><span class="ck">✓</span> No ride limit</li>
+        </ul>
+        <a href="/signup.html?type=taxi" class="btn-primary" style="display:block;text-align:center">Get Started Free</a>
+      </div>
+      <div class="price-card featured">
+        <div class="price-tag">Best Value</div>
+        <div class="price-name">Monthly Flat</div>
+        <div class="price-val"><sup>$</sup>149</div>
+        <div class="price-period">per month · unlimited rides · 0% per-ride fee</div>
+        <ul class="price-items">
+          <li><span class="ck">✓</span> Everything in Pay Per Ride</li>
+          <li><span class="ck">✓</span> Zero per-ride commission</li>
+          <li><span class="ck">✓</span> Priority rotation placement</li>
+          <li><span class="ck">✓</span> Embed widget for your own site</li>
+          <li><span class="ck">✓</span> Custom branding</li>
+          <li><span class="ck">✓</span> Dedicated support</li>
+        </ul>
+        <a href="/signup.html?type=taxi&plan=monthly" class="btn-primary" style="display:block;text-align:center">Start Free Trial</a>
+      </div>
+    </div>
+    <div style="text-align:center;margin-top:28px;font-size:13px;color:var(--dim)">Both plans include a 14-day free trial. No credit card required to start.</div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <h2>Ready to Start Getting Ride Leads?</h2>
+  <p>Join the GCR Rides rotation. Your drivers start receiving SMS leads as soon as you add them and toggle on duty.</p>
+  <div class="cta-btns">
+    <a href="/signup.html?type=taxi" class="btn-primary" style="font-size:16px;padding:16px 36px">Join the Rotation →</a>
+    <a href="/rides" class="btn-ghost" style="color:rgba(255,255,255,0.8);border-color:rgba(255,255,255,0.3);padding:15px 28px">See Customer Side</a>
+  </div>
+</section>
+
+<footer>
+  <div style="margin-bottom:10px">GCR Rides — Local ride leads for beach town operators</div>
+  <div><a href="/rides">Request a Ride</a> · <a href="/signup.html">Sign Up</a> · <a href="/">Gulf Coast Radar</a></div>
+</footer>
+
+</body>
+</html>
