@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Book a Charter</title>
+<link rel="stylesheet" href="css/flatpickr.min.css">
+<link rel="stylesheet" href="css/swiper.min.css">
+<link rel="stylesheet" href="css/choices.min.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f0f4f8; min-height: 100vh; }
+
+  .booking-header {
+    background: linear-gradient(135deg, #0a3d62 0%, #1e6b9e 100%);
+    color: #fff;
+    padding: 24px 20px 20px;
+    text-align: center;
+  }
+  .booking-header h1 { font-size: 1.5rem; font-weight: 700; }
+  .booking-header .business-name { font-size: 0.9rem; opacity: 0.8; margin-top: 4px; }
+
+  .steps-bar {
+    display: flex;
+    background: #fff;
+    border-bottom: 1px solid #e2e8f0;
+    overflow-x: auto;
+  }
+  .step-tab {
+    flex: 1;
+    min-width: 80px;
+    padding: 12px 8px;
+    text-align: center;
+    font-size: 0.72rem;
+    color: #94a3b8;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .step-tab.active { color: #0a3d62; border-bottom-color: #0a3d62; font-weight: 600; }
+  .step-tab.done { color: #22c55e; }
+  .step-num { display: block; font-size: 1rem; margin-bottom: 2px; }
+
+  .container { max-width: 680px; margin: 0 auto; padding: 20px 16px 60px; }
+
+  .step-panel { display: none; }
+  .step-panel.active { display: block; }
+
+  /* ── Step 1: Charter selection ── */
+  .charter-swiper { margin: 0 -16px; padding: 0 16px 24px; }
+  .swiper-slide { width: 280px; }
+  .charter-card {
+    background: #fff;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  .charter-card.selected { border-color: #0a3d62; box-shadow: 0 4px 20px rgba(10,61,98,0.2); }
+  .charter-card img { width: 100%; height: 160px; object-fit: cover; }
+  .charter-card .card-body { padding: 14px; }
+  .charter-card h3 { font-size: 1rem; font-weight: 700; color: #1e293b; }
+  .charter-card .meta { font-size: 0.8rem; color: #64748b; margin-top: 4px; }
+  .charter-card .price { font-size: 1.1rem; font-weight: 700; color: #0a3d62; margin-top: 8px; }
+  .charter-card .capacity { font-size: 0.78rem; color: #94a3b8; }
+  .badge-row { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .badge { background: #e0f2fe; color: #0369a1; border-radius: 20px; padding: 2px 10px; font-size: 0.72rem; }
+
+  /* ── Step 2: Date & Party ── */
+  .section-label { font-size: 0.8rem; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; }
+  .flatpickr-inline { background: #fff; border-radius: 16px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 20px; }
+  .flatpickr-inline .flatpickr-calendar { box-shadow: none !important; width: 100% !important; }
+
+  .duration-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 20px; }
+  .duration-btn {
+    background: #fff;
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 14px 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .duration-btn.selected { background: #0a3d62; border-color: #0a3d62; color: #fff; }
+  .duration-btn .dur-label { font-weight: 700; font-size: 0.95rem; }
+  .duration-btn .dur-price { font-size: 0.8rem; margin-top: 2px; opacity: 0.7; }
+  .duration-btn.selected .dur-price { opacity: 0.9; }
+
+  .party-row { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 12px; padding: 14px 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .party-row label { flex: 1; font-weight: 600; color: #1e293b; }
+  .party-row .counter { display: flex; align-items: center; gap: 12px; }
+  .counter-btn { width: 36px; height: 36px; border-radius: 50%; border: 2px solid #0a3d62; background: #fff; color: #0a3d62; font-size: 1.2rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .counter-btn:active { background: #0a3d62; color: #fff; }
+  .counter-val { font-size: 1.2rem; font-weight: 700; min-width: 24px; text-align: center; }
+
+  /* ── Step 3: Details ── */
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 0.85rem; font-weight: 600; color: #374151; margin-bottom: 6px; }
+  .form-group input, .form-group textarea, .form-group select {
+    width: 100%;
+    padding: 12px 14px;
+    border: 2px solid #e2e8f0;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    font-family: inherit;
+    transition: border-color 0.2s;
+    background: #fff;
+  }
+  .form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+    outline: none;
+    border-color: #0a3d62;
+  }
+  .form-group textarea { resize: vertical; min-height: 80px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* Choices.js add-ons */
+  .addons-card { background: #fff; border-radius: 16px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 20px; }
+  .choices { font-size: 0.9rem; }
+
+  /* ── Step 4: Waiver ── */
+  .waiver-text {
+    background: #fff;
+    border-radius: 12px;
+    padding: 16px;
+    max-height: 200px;
+    overflow-y: auto;
+    font-size: 0.82rem;
+    color: #475569;
+    line-height: 1.6;
+    margin-bottom: 16px;
+    border: 1px solid #e2e8f0;
+  }
+  .sig-wrap { background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 16px; }
+  .sig-label { font-size: 0.85rem; font-weight: 600; color: #374151; margin-bottom: 10px; }
+  #waiver-canvas { width: 100%; height: 160px; border: 2px dashed #cbd5e1; border-radius: 8px; touch-action: none; cursor: crosshair; }
+  .sig-actions { display: flex; gap: 8px; margin-top: 8px; }
+  .sig-clear { font-size: 0.8rem; color: #ef4444; background: none; border: none; cursor: pointer; padding: 4px 0; }
+  .skip-waiver { font-size: 0.82rem; color: #64748b; text-align: center; margin-top: 8px; }
+  .skip-waiver a { color: #0a3d62; cursor: pointer; text-decoration: underline; }
+  .check-row { display: flex; gap: 10px; align-items: flex-start; background: #fff; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  .check-row input[type=checkbox] { width: 18px; height: 18px; accent-color: #0a3d62; flex-shrink: 0; margin-top: 2px; }
+  .check-row label { font-size: 0.85rem; color: #374151; line-height: 1.4; }
+
+  /* ── Step 5: Payment ── */
+  .summary-card { background: linear-gradient(135deg, #0a3d62, #1e6b9e); color: #fff; border-radius: 16px; padding: 20px; margin-bottom: 20px; }
+  .summary-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 12px; }
+  .summary-row { display: flex; justify-content: space-between; font-size: 0.88rem; margin-bottom: 8px; opacity: 0.9; }
+  .summary-row.total { font-weight: 700; font-size: 1rem; opacity: 1; border-top: 1px solid rgba(255,255,255,0.3); padding-top: 10px; margin-top: 4px; }
+  .summary-row.deposit { font-size: 1.1rem; font-weight: 800; color: #fbbf24; }
+
+  .payment-card { background: #fff; border-radius: 16px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 20px; }
+  .payment-card h3 { font-size: 0.95rem; font-weight: 700; color: #1e293b; margin-bottom: 14px; }
+  #card-element { border: 2px solid #e2e8f0; border-radius: 10px; padding: 14px; }
+  #card-errors { color: #ef4444; font-size: 0.82rem; margin-top: 8px; min-height: 20px; }
+
+  /* ── Buttons ── */
+  .btn-primary {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, #0a3d62, #1e6b9e);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    margin-top: 8px;
+  }
+  .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+  .btn-back { background: none; border: none; color: #64748b; font-size: 0.9rem; cursor: pointer; padding: 8px 0; margin-bottom: 8px; display: flex; align-items: center; gap: 4px; }
+
+  /* ── Success ── */
+  .success-screen { display: none; text-align: center; padding: 40px 20px; }
+  .success-screen.show { display: block; }
+  .success-icon { font-size: 4rem; margin-bottom: 16px; }
+  .success-screen h2 { font-size: 1.5rem; font-weight: 800; color: #1e293b; margin-bottom: 8px; }
+  .success-screen p { color: #64748b; font-size: 0.95rem; line-height: 1.5; margin-bottom: 20px; }
+  .booking-ref { background: #f0f9ff; border: 2px solid #bae6fd; border-radius: 12px; padding: 16px; margin: 20px 0; }
+  .booking-ref .ref-label { font-size: 0.8rem; color: #0369a1; font-weight: 600; }
+  .booking-ref .ref-val { font-size: 1.1rem; font-weight: 800; color: #0a3d62; margin-top: 4px; }
+
+  /* ── Misc ── */
+  .time-slots-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 20px; }
+  .time-slot {
+    padding: 10px 4px;
+    text-align: center;
+    background: #fff;
+    border: 2px solid #e2e8f0;
+    border-radius: 10px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .time-slot.selected { background: #0a3d62; border-color: #0a3d62; color: #fff; }
+  .time-slot.unavailable { opacity: 0.4; cursor: not-allowed; background: #f1f5f9; }
+  .no-slots { text-align: center; color: #94a3b8; font-size: 0.9rem; padding: 20px; }
+  .info-box { background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 12px 14px; font-size: 0.83rem; color: #92400e; margin-bottom: 16px; }
+
+  .loading { text-align: center; padding: 40px; color: #94a3b8; }
+  .spinner { width: 32px; height: 32px; border: 3px solid #e2e8f0; border-top-color: #0a3d62; border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div id="booking-app">
+  <div class="booking-header">
+    <h1 id="page-title">Book a Fishing Charter</h1>
+    <div class="business-name" id="business-name-header"></div>
+  </div>
+
+  <div class="steps-bar" id="steps-bar">
+    <div class="step-tab active" data-step="1"><span class="step-num">⚓</span>Charter</div>
+    <div class="step-tab" data-step="2"><span class="step-num">📅</span>Date</div>
+    <div class="step-tab" data-step="3"><span class="step-num">👤</span>Details</div>
+    <div class="step-tab" data-step="4"><span class="step-num">✍️</span>Waiver</div>
+    <div class="step-tab" data-step="5"><span class="step-num">💳</span>Deposit</div>
+  </div>
+
+  <div class="container">
+    <!-- Step 1: Charter Selection -->
+    <div class="step-panel active" id="step-1">
+      <div id="charter-loading" class="loading"><div class="spinner"></div>Loading charters...</div>
+      <div id="charter-list" style="display:none">
+        <p style="font-size:0.85rem;color:#64748b;margin-bottom:14px;">Swipe to browse — tap to select</p>
+        <div class="swiper charter-swiper">
+          <div class="swiper-wrapper" id="charter-slides"></div>
+        </div>
+        <button class="btn-primary" id="btn-step1-next" disabled>Continue →</button>
+      </div>
+    </div>
+
+    <!-- Step 2: Date, Duration & Party -->
+    <div class="step-panel" id="step-2">
+      <button class="btn-back" onclick="goStep(1)">← Back</button>
+      <div class="section-label">Pick a Date</div>
+      <div class="flatpickr-inline">
+        <input type="text" id="charter-date-input" style="display:none">
+      </div>
+      <div class="section-label">Trip Duration</div>
+      <div class="duration-grid" id="duration-grid"></div>
+      <div class="section-label">Departure Time</div>
+      <div id="time-slots-wrap">
+        <div class="no-slots">Select a date first</div>
+      </div>
+      <div class="section-label" style="margin-top:20px">Party Size</div>
+      <div class="party-row">
+        <label>Number of Anglers</label>
+        <div class="counter">
+          <button class="counter-btn" id="dec-party">−</button>
+          <span class="counter-val" id="party-val">2</span>
+          <button class="counter-btn" id="inc-party">+</button>
+        </div>
+      </div>
+      <button class="btn-primary" id="btn-step2-next" style="margin-top:20px" disabled>Continue →</button>
+    </div>
+
+    <!-- Step 3: Customer Details + Add-ons -->
+    <div class="step-panel" id="step-3">
+      <button class="btn-back" onclick="goStep(2)">← Back</button>
+      <div class="form-row">
+        <div class="form-group"><label>First Name *</label><input type="text" id="first-name" placeholder="John"></div>
+        <div class="form-group"><label>Last Name *</label><input type="text" id="last-name" placeholder="Smith"></div>
+      </div>
+      <div class="form-group"><label>Phone *</label><input type="tel" id="phone" placeholder="+1 (555) 000-0000"></div>
+      <div class="form-group"><label>Email</label><input type="email" id="email" placeholder="john@email.com"></div>
+      <div class="form-group"><label>Fishing Experience</label>
+        <select id="experience">
+          <option value="">Select level</option>
+          <option value="beginner">Beginner – First time</option>
+          <option value="some">Some experience</option>
+          <option value="intermediate">Intermediate</option>
+          <option value="experienced">Experienced angler</option>
+        </select>
+      </div>
+      <div class="addons-card">
+        <div class="section-label" style="margin-bottom:12px">Add-ons (Optional)</div>
+        <select id="addons-select" multiple>
+          <option value="tackle">Tackle & Bait included</option>
+          <option value="ice">Ice chest & cooler</option>
+          <option value="fish_cleaning">Fish cleaning & filleting</option>
+          <option value="fish_bag">Fish bags & packaging</option>
+          <option value="lunch">Lunch & snacks</option>
+          <option value="drinks">Drinks & water</option>
+          <option value="photos">Professional trip photos</option>
+          <option value="license">Fishing license</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Special Requests</label><textarea id="notes" placeholder="Target species, accessibility needs, anything else..."></textarea></div>
+      <button class="btn-primary" id="btn-step3-next">Continue →</button>
+    </div>
+
+    <!-- Step 4: Liability Waiver -->
+    <div class="step-panel" id="step-4">
+      <button class="btn-back" onclick="goStep(3)">← Back</button>
+      <div class="info-box">⚠️ All passengers must agree to the liability waiver before boarding.</div>
+      <div class="waiver-text" id="waiver-text">
+        <strong>FISHING CHARTER LIABILITY WAIVER AND RELEASE</strong><br><br>
+        I, the undersigned, am participating in a fishing charter trip operated by <span id="waiver-business"></span>.
+        I understand that fishing and boating activities involve inherent risks including but not limited to: rough seas,
+        inclement weather, equipment failure, marine wildlife, slippery surfaces, and physical exertion.<br><br>
+        I voluntarily assume all risks associated with this activity. I release, waive, and discharge the charter operator,
+        its crew, agents, and employees from any and all liability, claims, or damages arising from my participation,
+        including injury, death, or property damage.<br><br>
+        I confirm that I am physically capable of participating in this activity. I agree to follow all safety instructions
+        from the captain and crew. I understand that the captain has the right to modify or cancel the trip for safety reasons
+        at any time.<br><br>
+        I grant permission for photos and videos taken during the trip to be used for promotional purposes. I acknowledge I
+        have read this waiver and understand its contents.
+      </div>
+      <div class="sig-wrap">
+        <div class="sig-label">Sign below to agree</div>
+        <canvas id="waiver-canvas"></canvas>
+        <div class="sig-actions"><button class="sig-clear" onclick="clearWaiver()">✕ Clear signature</button></div>
+      </div>
+      <div class="check-row">
+        <input type="checkbox" id="waiver-check">
+        <label for="waiver-check">I have read and agree to the liability waiver and release above.</label>
+      </div>
+      <div class="skip-waiver">Signing for a group? <a onclick="skipWaiver()">I'll collect all signatures on board</a></div>
+      <button class="btn-primary" id="btn-step4-next">Continue to Payment →</button>
+    </div>
+
+    <!-- Step 5: Payment -->
+    <div class="step-panel" id="step-5">
+      <button class="btn-back" onclick="goStep(4)">← Back</button>
+      <div class="summary-card">
+        <h3>Booking Summary</h3>
+        <div class="summary-row"><span id="sum-charter">Charter</span><span></span></div>
+        <div class="summary-row"><span id="sum-date">Date</span><span></span></div>
+        <div class="summary-row"><span id="sum-duration">Duration</span><span id="sum-price"></span></div>
+        <div class="summary-row"><span id="sum-party">Party</span><span></span></div>
+        <div class="summary-row total"><span>Total</span><span id="sum-total"></span></div>
+        <div class="summary-row deposit"><span>Deposit Due Now</span><span id="sum-deposit"></span></div>
+      </div>
+      <div class="payment-card">
+        <h3>Card Details</h3>
+        <div id="card-element"></div>
+        <div id="card-errors"></div>
+      </div>
+      <button class="btn-primary" id="btn-pay">Pay Deposit & Book</button>
+    </div>
+
+    <!-- Success -->
+    <div class="success-screen" id="success-screen">
+      <div class="success-icon">🎣</div>
+      <h2>You're booked!</h2>
+      <p>Check your phone for confirmation. See you on the water!</p>
+      <div class="booking-ref">
+        <div class="ref-label">Booking Reference</div>
+        <div class="ref-val" id="booking-ref-val"></div>
+      </div>
+      <div id="success-details" style="text-align:left;background:#fff;border-radius:12px;padding:16px;font-size:0.88rem;color:#374151;line-height:1.8;"></div>
+    </div>
+  </div>
+</div>
+
+<script src="js/flatpickr.min.js"></script>
+<script src="js/swiper.min.js"></script>
+<script src="js/choices.min.js"></script>
+<script src="js/dayjs.min.js"></script>
+<script src="https://js.stripe.com/v3/"></script>
+<script>
+const API = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ? 'http://localhost:3000/api'
+  : 'https://api.cybercheck.com/api';
+
+const params = new URLSearchParams(window.location.search);
+const SITE_ID = params.get('slug') || params.get('site_id') || '';
+
+const state = {
+  config: null,
+  charter: null,
+  date: null,
+  duration: null,
+  departureTime: null,
+  partySize: 2,
+  addons: [],
+  waiverSigned: false,
+  waiverSkipped: false,
+  stripe: null,
+  cardElement: null,
+};
+
+// ── Init ──────────────────────────────────────────────────────
+async function init() {
+  try {
+    const r = await fetch(`${API}/charter/config/${SITE_ID}`);
+    const data = await r.json();
+    state.config = data;
+    document.getElementById('page-title').textContent = `Book a ${data.business_type === 'boat_rental' ? 'Boat Rental' : 'Fishing Charter'}`;
+    document.getElementById('business-name-header').textContent = data.business_name || '';
+    document.getElementById('waiver-business').textContent = data.business_name || 'the charter operator';
+    renderCharters(data.charters || []);
+    initStripe(data.stripe_publishable_key);
+  } catch(e) {
+    document.getElementById('charter-loading').innerHTML = '<p style="color:#ef4444;text-align:center;">Failed to load. Please refresh.</p>';
+  }
+}
+
+function initStripe(pk) {
+  if (!pk) return;
+  state.stripe = Stripe(pk);
+  const elements = state.stripe.elements();
+  state.cardElement = elements.create('card', {
+    style: { base: { fontSize: '16px', color: '#1e293b', '::placeholder': { color: '#94a3b8' } } }
+  });
+  state.cardElement.mount('#card-element');
+  state.cardElement.on('change', e => {
+    document.getElementById('card-errors').textContent = e.error ? e.error.message : '';
+  });
+}
+
+// ── Step 1: Charters ──────────────────────────────────────────
+function renderCharters(charters) {
+  document.getElementById('charter-loading').style.display = 'none';
+  document.getElementById('charter-list').style.display = 'block';
+
+  const wrap = document.getElementById('charter-slides');
+  if (!charters.length) {
+    wrap.innerHTML = '<p style="color:#94a3b8;text-align:center;padding:20px">No charters available</p>';
+    return;
+  }
+
+  wrap.innerHTML = charters.map(c => `
+    <div class="swiper-slide">
+      <div class="charter-card" onclick="selectCharter('${c.id}', this)" data-id="${c.id}">
+        <img src="${c.image_url || 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=400&q=80'}" alt="${c.name}" loading="lazy">
+        <div class="card-body">
+          <h3>${c.name}</h3>
+          <div class="meta">${c.description || ''}</div>
+          <div class="price">From $${Number(c.base_price).toFixed(0)}</div>
+          <div class="capacity">Up to ${c.max_passengers} passengers · ${c.boat_length || ''}ft boat</div>
+          <div class="badge-row">
+            ${(c.trip_types || []).map(t => `<span class="badge">${t}</span>`).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+
+  new Swiper('.charter-swiper', {
+    slidesPerView: 'auto',
+    spaceBetween: 14,
+    freeMode: true,
+  });
+}
+
+function selectCharter(id, el) {
+  document.querySelectorAll('.charter-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  state.charter = state.config.charters.find(c => c.id === id);
+  document.getElementById('btn-step1-next').disabled = false;
+  renderDurationOptions();
+}
+
+document.getElementById('btn-step1-next').addEventListener('click', () => goStep(2));
+
+// ── Step 2: Date, Duration, Time ──────────────────────────────
+let datepicker;
+function initDatePicker(blockedDates) {
+  datepicker = flatpickr('#charter-date-input', {
+    inline: true,
+    minDate: 'today',
+    disable: blockedDates || [],
+    appendTo: document.querySelector('.flatpickr-inline'),
+    onChange(dates) {
+      if (!dates.length) return;
+      state.date = dayjs(dates[0]).format('YYYY-MM-DD');
+      loadTimeSlots(state.date);
+      checkStep2();
+    }
+  });
+}
+
+async function loadBlockedDates() {
+  try {
+    const r = await fetch(`${API}/charter/blocked-dates/${SITE_ID}`);
+    const data = await r.json();
+    initDatePicker(data.blocked_dates || []);
+  } catch { initDatePicker([]); }
+}
+
+function renderDurationOptions() {
+  if (!state.charter) return;
+  const grid = document.getElementById('duration-grid');
+  const durations = state.charter.durations || [
+    { label: '2 Hours', hours: 2, price: state.charter.base_price },
+    { label: 'Half Day', hours: 4, price: state.charter.base_price * 1.6 },
+    { label: 'Full Day', hours: 8, price: state.charter.base_price * 2.5 },
+  ];
+  grid.innerHTML = durations.map((d, i) => `
+    <div class="duration-btn" onclick="selectDuration(${i}, this)" data-idx="${i}">
+      <div class="dur-label">${d.label}</div>
+      <div class="dur-price">$${Number(d.price).toFixed(0)}</div>
+    </div>
+  `).join('');
+}
+
+function selectDuration(idx, el) {
+  document.querySelectorAll('.duration-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  const durations = state.charter.durations || [
+    { label: '2 Hours', hours: 2, price: state.charter.base_price },
+    { label: 'Half Day', hours: 4, price: state.charter.base_price * 1.6 },
+    { label: 'Full Day', hours: 8, price: state.charter.base_price * 2.5 },
+  ];
+  state.duration = durations[idx];
+  if (state.date) loadTimeSlots(state.date);
+  checkStep2();
+}
+
+async function loadTimeSlots(date) {
+  const wrap = document.getElementById('time-slots-wrap');
+  if (!state.duration) { wrap.innerHTML = '<div class="no-slots">Select a duration first</div>'; return; }
+  wrap.innerHTML = '<div class="no-slots">Loading times...</div>';
+  try {
+    const r = await fetch(`${API}/charter/slots/${SITE_ID}?date=${date}&hours=${state.duration.hours}&party=${state.partySize}`);
+    const data = await r.json();
+    if (!data.slots || !data.slots.length) {
+      wrap.innerHTML = '<div class="no-slots">No available times for this date</div>';
+      state.departureTime = null; checkStep2(); return;
+    }
+    wrap.innerHTML = `<div class="time-slots-grid">${data.slots.map(s => `
+      <div class="time-slot ${s.available ? '' : 'unavailable'}" onclick="${s.available ? `selectTime('${s.time}', this)` : ''}">${s.label}</div>
+    `).join('')}</div>`;
+    state.departureTime = null; checkStep2();
+  } catch { wrap.innerHTML = '<div class="no-slots">Could not load times</div>'; }
+}
+
+function selectTime(time, el) {
+  document.querySelectorAll('.time-slot').forEach(t => t.classList.remove('selected'));
+  el.classList.add('selected');
+  state.departureTime = time;
+  checkStep2();
+}
+
+// Party size counter
+let partyMax = 12;
+document.getElementById('dec-party').addEventListener('click', () => {
+  if (state.partySize > 1) { state.partySize--; document.getElementById('party-val').textContent = state.partySize; if (state.date) loadTimeSlots(state.date); }
+});
+document.getElementById('inc-party').addEventListener('click', () => {
+  const max = state.charter ? state.charter.max_passengers : partyMax;
+  if (state.partySize < max) { state.partySize++; document.getElementById('party-val').textContent = state.partySize; if (state.date) loadTimeSlots(state.date); }
+});
+
+function checkStep2() {
+  document.getElementById('btn-step2-next').disabled = !(state.date && state.duration && state.departureTime);
+}
+document.getElementById('btn-step2-next').addEventListener('click', () => goStep(3));
+
+// ── Step 3: Add-ons + Details ─────────────────────────────────
+let choicesInstance;
+function initChoices() {
+  if (choicesInstance) return;
+  choicesInstance = new Choices('#addons-select', {
+    removeItemButton: true,
+    placeholder: true,
+    placeholderValue: 'Select add-ons...',
+  });
+}
+
+document.getElementById('btn-step3-next').addEventListener('click', () => {
+  const first = document.getElementById('first-name').value.trim();
+  const last = document.getElementById('last-name').value.trim();
+  const phone = document.getElementById('phone').value.trim();
+  if (!first || !last || !phone) { alert('Please fill in your name and phone.'); return; }
+  state.addons = choicesInstance ? choicesInstance.getValue(true) : [];
+  goStep(4);
+});
+
+// ── Step 4: Waiver ────────────────────────────────────────────
+let signaturePad;
+function initWaiver() {
+  if (signaturePad) return;
+  const canvas = document.getElementById('waiver-canvas');
+  canvas.width = canvas.offsetWidth;
+  canvas.height = 160;
+  signaturePad = new SignaturePad(canvas, { backgroundColor: 'rgb(255,255,255)', penColor: '#0a3d62' });
+}
+
+function clearWaiver() { if (signaturePad) signaturePad.clear(); }
+
+function skipWaiver() {
+  state.waiverSkipped = true;
+  state.waiverSigned = true;
+  goStep(5);
+}
+
+document.getElementById('btn-step4-next').addEventListener('click', () => {
+  const checked = document.getElementById('waiver-check').checked;
+  if (!checked) { alert('Please check the agreement box.'); return; }
+  state.waiverSigned = true;
+  state.waiverData = signaturePad && !signaturePad.isEmpty() ? signaturePad.toDataURL() : null;
+  goStep(5);
+});
+
+// ── Step 5: Payment ───────────────────────────────────────────
+function buildSummary() {
+  const totalPrice = state.duration ? state.duration.price : 0;
+  const deposit = Math.round(totalPrice * 0.5);
+  const dateStr = state.date ? dayjs(state.date).format('dddd, MMMM D, YYYY') : '';
+
+  document.getElementById('sum-charter').textContent = state.charter ? state.charter.name : '';
+  document.getElementById('sum-date').textContent = `${dateStr} at ${state.departureTime || ''}`;
+  document.getElementById('sum-duration').textContent = state.duration ? state.duration.label : '';
+  document.getElementById('sum-price').textContent = state.duration ? `$${Number(state.duration.price).toFixed(2)}` : '';
+  document.getElementById('sum-party').textContent = `${state.partySize} angler${state.partySize > 1 ? 's' : ''}`;
+  document.getElementById('sum-total').textContent = `$${totalPrice.toFixed(2)}`;
+  document.getElementById('sum-deposit').textContent = `$${deposit.toFixed(2)}`;
+
+  state.depositAmount = deposit;
+  state.totalPrice = totalPrice;
+}
+
+document.getElementById('btn-pay').addEventListener('click', async () => {
+  const btn = document.getElementById('btn-pay');
+  btn.disabled = true;
+  btn.textContent = 'Processing...';
+
+  try {
+    // Create booking intent
+    const res = await fetch(`${API}/charter/book`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        site_id: SITE_ID,
+        charter_id: state.charter.id,
+        charter_name: state.charter.name,
+        trip_date: state.date,
+        departure_time: state.departureTime,
+        duration_hours: state.duration.hours,
+        duration_label: state.duration.label,
+        party_size: state.partySize,
+        total_price: state.totalPrice,
+        deposit_amount: state.depositAmount,
+        addons: state.addons,
+        customer_name: `${document.getElementById('first-name').value.trim()} ${document.getElementById('last-name').value.trim()}`,
+        customer_phone: document.getElementById('phone').value.trim(),
+        customer_email: document.getElementById('email').value.trim(),
+        experience: document.getElementById('experience').value,
+        notes: document.getElementById('notes').value.trim(),
+        waiver_signed: state.waiverSigned,
+        waiver_skipped: state.waiverSkipped,
+        waiver_signature: state.waiverData || null,
+      })
+    });
+
+    const { client_secret, booking_id, error } = await res.json();
+    if (error) throw new Error(error);
+
+    // Confirm card payment
+    const { paymentIntent, error: stripeError } = await state.stripe.confirmCardPayment(client_secret, {
+      payment_method: { card: state.cardElement }
+    });
+    if (stripeError) throw new Error(stripeError.message);
+
+    showSuccess(booking_id);
+  } catch(e) {
+    document.getElementById('card-errors').textContent = e.message;
+    btn.disabled = false;
+    btn.textContent = 'Pay Deposit & Book';
+  }
+});
+
+function showSuccess(bookingId) {
+  document.querySelector('.steps-bar').style.display = 'none';
+  document.querySelectorAll('.step-panel').forEach(p => { p.style.display = 'none'; });
+  document.querySelector('.booking-header').style.background = 'linear-gradient(135deg, #064e3b, #059669)';
+  document.getElementById('page-title').textContent = 'Booking Confirmed!';
+
+  document.getElementById('booking-ref-val').textContent = bookingId.slice(-8).toUpperCase();
+  document.getElementById('success-details').innerHTML = `
+    <strong>${state.charter.name}</strong><br>
+    📅 ${dayjs(state.date).format('dddd, MMMM D, YYYY')} at ${state.departureTime}<br>
+    ⏱️ ${state.duration.label}<br>
+    👥 ${state.partySize} angler${state.partySize > 1 ? 's' : ''}<br>
+    💰 Deposit paid: $${state.depositAmount.toFixed(2)}<br>
+    💬 Confirmation sent to ${document.getElementById('phone').value.trim()}
+  `;
+  document.getElementById('success-screen').classList.add('show');
+}
+
+// ── Navigation ────────────────────────────────────────────────
+function goStep(n) {
+  document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.step-tab').forEach(t => {
+    const tn = parseInt(t.dataset.step);
+    t.classList.toggle('active', tn === n);
+    t.classList.toggle('done', tn < n);
+  });
+  document.getElementById(`step-${n}`).classList.add('active');
+  window.scrollTo(0, 0);
+
+  if (n === 2 && !datepicker) loadBlockedDates();
+  if (n === 2) renderDurationOptions();
+  if (n === 3) setTimeout(initChoices, 100);
+  if (n === 4) setTimeout(initWaiver, 100);
+  if (n === 5) buildSummary();
+}
+
+// ── Bootstrap ─────────────────────────────────────────────────
+window.SignaturePad = undefined; // loaded below
+</script>
+<script src="js/signature_pad.min.js"></script>
+<script>
+init();
+</script>
+</body>
+</html>
