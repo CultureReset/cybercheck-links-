@@ -223,17 +223,66 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 <div class="toast" id="toast"></div>
 <div class="spinner-wrap" id="spinner"><div class="spinner"></div></div>
 
+<!-- ── Passcode overlay ───────────────────────────────────────── -->
+<div id="passcode-overlay" style="display:none;position:fixed;inset:0;background:#0f172a;z-index:9999;display:none;align-items:center;justify-content:center;">
+  <div style="max-width:340px;width:100%;padding:32px 24px;text-align:center;">
+    <div style="font-size:40px;margin-bottom:12px;">🔒</div>
+    <div style="font-size:20px;font-weight:800;color:#f1f5f9;margin-bottom:6px;">Passcode Required</div>
+    <div style="font-size:14px;color:#64748b;margin-bottom:28px;">Enter the passcode to access your menu editor.</div>
+    <input id="passcode-input" type="number" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="Enter passcode"
+      style="width:100%;padding:16px;font-size:22px;font-weight:700;text-align:center;background:#1e293b;border:2px solid #334155;border-radius:12px;color:#f1f5f9;box-sizing:border-box;margin-bottom:14px;letter-spacing:.2em;"
+      onkeydown="if(event.key==='Enter') submitPasscode()">
+    <button onclick="submitPasscode()" style="width:100%;padding:15px;background:#7c3aed;color:#fff;font-size:16px;font-weight:700;border:none;border-radius:12px;cursor:pointer;">Unlock</button>
+    <div id="passcode-error" style="margin-top:12px;font-size:13px;color:#ef4444;min-height:18px;"></div>
+  </div>
+</div>
+
 <script>
 const token = new URLSearchParams(window.location.search).get('token');
 const BASE = 'https://cybercheck-api-database.vercel.app/update/' + token;
 let _data = {};
 let _currentTab = 'specials';
+let _passcode = sessionStorage.getItem('link_pc_' + token) || '';
+
+// Adds passcode header to any fetch options
+function hdr(extra) {
+  return Object.assign({}, _passcode ? { 'x-link-passcode': _passcode } : {}, extra);
+}
+
+function showPasscodeScreen() {
+  var el = document.getElementById('passcode-overlay');
+  el.style.display = 'flex';
+  setTimeout(function(){ var inp = document.getElementById('passcode-input'); if(inp) inp.focus(); }, 100);
+}
+
+async function submitPasscode() {
+  var inp = document.getElementById('passcode-input');
+  var errEl = document.getElementById('passcode-error');
+  var code = (inp.value || '').trim();
+  if (!code) { errEl.textContent = 'Enter a passcode'; return; }
+  errEl.textContent = '';
+  // Test it against the API
+  var r = await fetch(BASE + '/data', { headers: { 'x-link-passcode': code } });
+  if (r.status === 401) { errEl.textContent = 'Wrong passcode — try again'; inp.value = ''; inp.focus(); return; }
+  _passcode = code;
+  sessionStorage.setItem('link_pc_' + token, code);
+  document.getElementById('passcode-overlay').style.display = 'none';
+  var d = await r.json();
+  _data = d;
+  renderAll();
+  loadRotation();
+}
 
 // ── Init ─────────────────────────────────────────────────────
 async function init() {
   showSpinner(true);
   try {
-    const r = await fetch(BASE + '/data');
+    const r = await fetch(BASE + '/data', { headers: hdr() });
+    if (r.status === 401) {
+      var d = await r.json();
+      if (d.requires_passcode) { showSpinner(false); showPasscodeScreen(); return; }
+      throw new Error(d.error || 'Access denied');
+    }
     _data = await r.json();
     renderAll();
     loadRotation();
@@ -247,7 +296,7 @@ const _rotationPicks = {}; // option_id -> { priceOverride }
 
 async function loadRotation() {
   try {
-    const r = await fetch(BASE + '/daily-rotation');
+    const r = await fetch(BASE + '/daily-rotation', { headers: hdr() });
     if (!r.ok) return;
     const data = await r.json();
     _rotationSections = data.sections || [];
@@ -311,7 +360,7 @@ async function submitRotation() {
   try {
     const r = await fetch(BASE + '/daily-rotation/submit', {
       method: 'POST',
-      headers: {'Content-Type':'application/json'},
+      headers: hdr({'Content-Type':'application/json'}),
       body: JSON.stringify({ picks: picks })
     });
     let d;
@@ -321,7 +370,7 @@ async function submitRotation() {
     status.style.color = '#22c55e';
     // Refresh the menu tab so the owner sees their picks appear as items
     try {
-      const rd = await fetch(BASE + '/data');
+      const rd = await fetch(BASE + '/data', { headers: hdr() });
       _data = await rd.json();
       renderMenu();
     } catch(_) {}
@@ -475,7 +524,7 @@ function renderPhotos() {
 async function deletePhoto(id) {
   if (!confirm('Remove this photo?')) return;
   showSpinner(true);
-  var r = await fetch(BASE + '/photos/' + id, { method: 'DELETE' });
+  var r = await fetch(BASE + '/photos/' + id, { method: 'DELETE', headers: hdr() });
   var res = await r.json();
   if (res.success) { _data.photos = (_data.photos||[]).filter(function(p){ return p.id !== id; }); renderPhotos(); toast('Photo removed'); }
   else toast(res.error || 'Delete failed', true);
@@ -616,7 +665,7 @@ async function handleImageUpload(input, field) {
   var fd = new FormData();
   fd.append('image', input.files[0]);
   try {
-    var r = await fetch(BASE + '/upload', { method: 'POST', body: fd });
+    var r = await fetch(BASE + '/upload', { method: 'POST', headers: hdr(), body: fd });
     var res = await r.json();
     if (res.url) {
       // Update preview in drawer
@@ -636,7 +685,7 @@ async function uploadStandalonePhoto(input) {
   showSpinner(true);
   var fd = new FormData();
   fd.append('image', input.files[0]);
-  var r = await fetch(BASE + '/upload?save_photo=1', { method: 'POST', body: fd });
+  var r = await fetch(BASE + '/upload?save_photo=1', { method: 'POST', headers: hdr(), body: fd });
   var res = await r.json();
   if (res.url) {
     if (res.photo) {
@@ -667,7 +716,7 @@ async function saveDrawer(type) {
     try {
       var secMethod = id ? 'PUT' : 'POST';
       var secUrl = id ? BASE + '/menu-sections/' + id : BASE + '/menu-sections';
-      var sr = await fetch(secUrl, { method: secMethod, headers: {'Content-Type':'application/json'}, body: JSON.stringify(secPayload) });
+      var sr = await fetch(secUrl, { method: secMethod, headers: hdr({'Content-Type':'application/json'}), body: JSON.stringify(secPayload) });
       var sres = await sr.json();
       if (sres.item) {
         if (id) { var si = (_data.menu_sections||[]).findIndex(function(s){ return s.id === sres.item.id; }); if (si >= 0) _data.menu_sections[si] = sres.item; }
@@ -710,7 +759,7 @@ async function saveDrawer(type) {
 
   showSpinner(true);
   try {
-    var r = await fetch(BASE + endpoints[type], { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+    var r = await fetch(BASE + endpoints[type], { method: 'POST', headers: hdr({'Content-Type':'application/json'}), body: JSON.stringify(payload) });
     var res = await r.json();
     if (res.item) {
       // Update local data
@@ -731,7 +780,7 @@ async function deleteItem(type, id) {
   if (!confirm('Delete this item?')) return;
   var endpoints = { special: '/specials/', menu: '/menu-items/', drink: '/drink-items/', hh: '/hh-items/', event: '/events/' };
   showSpinner(true);
-  var r = await fetch(BASE + endpoints[type] + id, { method: 'DELETE' });
+  var r = await fetch(BASE + endpoints[type] + id, { method: 'DELETE', headers: hdr() });
   var res = await r.json();
   if (res.success) {
     var lists = { special: 'specials', menu: 'menu_items', drink: 'drink_items', hh: 'hh_items', event: 'events' };
@@ -744,7 +793,7 @@ async function deleteItem(type, id) {
 async function saveHH() {
   var payload = { hh_days: v('hh-days'), hh_start: v('hh-start'), hh_end: v('hh-end'), hh_description: v('hh-desc') };
   showSpinner(true);
-  var r = await fetch(BASE + '/happy-hour', { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+  var r = await fetch(BASE + '/happy-hour', { method: 'PUT', headers: hdr({'Content-Type':'application/json'}), body: JSON.stringify(payload) });
   var res = await r.json();
   if (res.success) { if (_data.entity) Object.assign(_data.entity, payload); toast('Happy hour saved!'); }
   else toast(res.error || 'Save failed', true);
@@ -758,7 +807,7 @@ function addMenuSection() {
 async function deleteSection(id) {
   if (!confirm('Delete this section? Items in it will become unsectioned.')) return;
   showSpinner(true);
-  var r = await fetch(BASE + '/menu-sections/' + id, { method: 'DELETE' });
+  var r = await fetch(BASE + '/menu-sections/' + id, { method: 'DELETE', headers: hdr() });
   var res = await r.json();
   if (res.success) {
     _data.menu_sections = (_data.menu_sections||[]).filter(function(s){ return s.id !== id; });
@@ -791,7 +840,7 @@ async function uploadGalleryPhoto(input) {
   var fd = new FormData();
   fd.append('image', input.files[0]);
   try {
-    var r = await fetch(BASE + '/upload', { method: 'POST', body: fd });
+    var r = await fetch(BASE + '/upload', { method: 'POST', headers: hdr(), body: fd });
     var res = await r.json();
     if (res.url) {
       var grid = document.getElementById('d-gallery-grid');
@@ -822,7 +871,7 @@ async function toggleSoldOut(id, type) {
   if (type !== 'hh') payload.is_available = newAvail; // hh_items has no is_available column
   showSpinner(true);
   try {
-    var r = await fetch(BASE + endpoint, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+    var r = await fetch(BASE + endpoint, { method: 'POST', headers: hdr({'Content-Type':'application/json'}), body: JSON.stringify(payload) });
     var res = await r.json();
     if (res.item) {
       var idx = items.findIndex(function(i){ return i.id === id; });
@@ -893,7 +942,7 @@ async function runMenuScan() {
   try {
     var fd = new FormData();
     fd.append('image', _scanFile);
-    var r = await fetch(BASE + '/setup/parse-image', { method: 'POST', body: fd });
+    var r = await fetch(BASE + '/setup/parse-image', { method: 'POST', headers: hdr(), body: fd });
     var res = await r.json();
     if (!res.ok || !res.result) { toast(res.error || 'AI could not read the menu. Try a clearer photo.', true); showSpinner(false); return; }
     _scanAIResult = res.result;
@@ -933,14 +982,14 @@ async function confirmScanCreate() {
   try {
     var r = await fetch(BASE + '/setup/create', {
       method: 'POST',
-      headers: {'Content-Type':'application/json'},
+      headers: hdr({'Content-Type':'application/json'}),
       body: JSON.stringify({ sections: _scanAIResult.sections || [] })
     });
     var res = await r.json();
     if (res.ok) {
       showScanStep('c');
       // Reload data in background so menu tab shows new items
-      fetch(BASE + '/data').then(function(r){ return r.json(); }).then(function(d){ _data = d; });
+      fetch(BASE + '/data', { headers: hdr() }).then(function(r){ return r.json(); }).then(function(d){ _data = d; });
     } else toast(res.error || 'Create failed', true);
   } catch(e) { toast('Error creating menu', true); }
   showSpinner(false);
