@@ -28,14 +28,21 @@ async function test() {
     const res = await fetch(url);
     const data = await res.json();
 
-    document.getElementById('response').textContent = JSON.stringify(data, null, 2).substring(0, 1000);
+    const fullText = JSON.stringify(data, null, 2);
+    document.getElementById('response').textContent = fullText.substring(0, 2000) + '...';
+
+    console.log('Full data:', data);
+    console.log('Has menu?', !!data.menu);
+    console.log('Menu:', data.menu);
 
     if (data.menu && data.menu.categories) {
       document.getElementById('menu').textContent =
-        'Categories: ' + data.menu.categories.length + '\n' +
-        JSON.stringify(data.menu.categories, null, 2).substring(0, 500);
+        '✓ Categories found: ' + data.menu.categories.length + '\n\n' +
+        JSON.stringify(data.menu.categories, null, 2).substring(0, 1000);
+    } else if (data.menu) {
+      document.getElementById('menu').textContent = 'Menu exists but NO categories:\n' + JSON.stringify(data.menu, null, 2);
     } else {
-      document.getElementById('menu').textContent = 'No menu.categories found';
+      document.getElementById('menu').textContent = 'NO MENU FIELD AT ALL';
     }
   } catch (err) {
     document.getElementById('response').textContent = 'ERROR: ' + err.message;
