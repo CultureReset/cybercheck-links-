@@ -88,13 +88,20 @@ async function main() {
     }
 
     let html = '';
-    allSections.forEach(section => {
+    allSections.forEach((section, idx) => {
       // Find items linked to this section
-      const sectionItems = allItems.filter(i =>
-        i.menu_section_id === section.id ||
-        i.drink_section_id === section.id ||
-        i.section_id === section.id
-      );
+      // For happy hour, include all HH items (they're not individually linked by section_id)
+      let sectionItems;
+      if (section.section_name && section.section_name.includes('Happy')) {
+        sectionItems = hhItems;
+      } else {
+        sectionItems = allItems.filter(i =>
+          i.menu_section_id === section.id ||
+          i.drink_section_id === section.id ||
+          i.section_id === section.id
+        );
+      }
+
       if (!sectionItems.length) return;
 
       const sectionName = section.section_name || section.section_label || 'Items';
@@ -102,7 +109,7 @@ async function main() {
       sectionItems.forEach(item => {
         const itemName = item.item_name || item.name || '';
         const itemDesc = item.description || item.item_description || '';
-        const itemPrice = item.price || item.price_numeric;
+        const itemPrice = item.price || item.hh_price || item.price_numeric;
 
         html += '<div class="item"><div class="item-name">' + itemName + '</div>';
         if (itemDesc) html += '<div class="item-desc">' + itemDesc + '</div>';
