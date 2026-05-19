@@ -14,6 +14,7 @@
     .content { padding: 20px; }
     .section { margin-bottom: 24px; }
     .section-title { font-size: 16px; font-weight: 700; color: #0b7a75; margin-bottom: 12px; border-bottom: 2px solid #0b7a75; padding-bottom: 8px; }
+    .section-times { font-size: 12px; color: #666; font-weight: normal; margin-top: 4px; }
     .item { padding: 14px; background: #f9f9f9; border-radius: 8px; margin-bottom: 10px; border-left: 4px solid #0b7a75; }
     .item-name { font-weight: 600; font-size: 15px; margin-bottom: 4px; }
     .item-desc { font-size: 13px; color: #666; margin-bottom: 8px; }
@@ -105,7 +106,15 @@ async function main() {
       if (!sectionItems.length) return;
 
       const sectionName = section.section_name || section.section_label || 'Items';
-      html += '<div class="section"><div class="section-title">' + sectionName + '</div>';
+      let titleHtml = '<div class="section-title">' + sectionName;
+
+      // Add Happy Hour times if this is the HH section
+      if (section.section_name && section.section_name.includes('Happy') && entity.hh_days) {
+        titleHtml += '<div class="section-times">' + entity.hh_days + ' ' + entity.hh_start + '–' + entity.hh_end + '</div>';
+      }
+      titleHtml += '</div>';
+
+      html += '<div class="section">' + titleHtml;
       sectionItems.forEach(item => {
         const itemName = item.item_name || item.name || '';
         const itemDesc = item.description || item.item_description || '';
