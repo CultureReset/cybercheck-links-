@@ -5,30 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin Dashboard - CyberCheck</title>
   <link rel="stylesheet" href="css/dashboard.css">
-  <script>
-    // Auth guard — must be admin role
-    (function() {
-      var token = null;
-      try {
-        var sbKey = Object.keys(localStorage).find(function(k) { return k.startsWith('sb-') && k.endsWith('-auth-token'); });
-        if (sbKey) {
-          var sb = JSON.parse(localStorage.getItem(sbKey));
-          if (sb && sb.access_token) token = sb.access_token;
-        }
-        if (!token) token = localStorage.getItem('cc_admin_token');
-      } catch(e) {}
-
-      if (!token) { window.location.replace('login.html'); return; }
-
-      try {
-        var payload = JSON.parse(atob(token.split('.')[1]));
-        if (payload.role !== 'admin') { window.location.replace('login.html'); return; }
-      } catch(e) {
-        var storedRole = localStorage.getItem('cc_user_role');
-        if (storedRole !== 'admin') { window.location.replace('login.html'); return; }
-      }
-    })();
-  </script>
 </head>
 <body>
   <div class="layout">
@@ -2778,8 +2754,7 @@
     }
 
     function adminLogout() {
-      try { localStorage.removeItem('cc_admin_token'); localStorage.removeItem('cc_user_role'); } catch(e) {}
-      window.location.href = 'login.html';
+      alert('Logged out');
     }
 
     function toggleSidebar() {
@@ -2883,11 +2858,10 @@
 
     async function deleteGCRBusiness(entityId, name) {
       if (!confirm('Delete "' + name + '"? This cannot be undone.')) return;
-      var token = getAuthToken();
-      try {
+            try {
         var res = await fetch(API_BASE + '/api/admin/gcr/entities/' + entityId, {
           method: 'DELETE',
-          headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }
+          headers: { 'Content-Type': 'application/json' }
         });
         var result = await res.json();
         if (result.error) { toast(result.error, 'error'); return; }
@@ -2898,10 +2872,9 @@
 
     async function loadGCRBusinesses() {
       _gcrLoaded = true;
-      var token = getAuthToken();
-      document.getElementById('gcr-businesses-body').innerHTML = '<tr><td colspan="6" style="padding:40px;text-align:center;color:var(--text-muted);">Loading...</td></tr>';
+            document.getElementById('gcr-businesses-body').innerHTML = '<tr><td colspan="6" style="padding:40px;text-align:center;color:var(--text-muted);">Loading...</td></tr>';
       try {
-        var res = await fetch(API_BASE + '/api/admin/gcr/businesses', { headers: { 'Authorization': 'Bearer ' + token } });
+        var res = await fetch(API_BASE + '/api/admin/gcr/businesses' );
         _allGCRBusinesses = res.ok ? await res.json() : [];
         renderGCRBusinesses(_allGCRBusinesses);
       } catch(e) {
@@ -2941,11 +2914,10 @@
 
     async function inviteBusiness(entityId, name) {
       if (!confirm('Send dashboard invite email to ' + name + '?')) return;
-      var token = getAuthToken();
-      try {
+            try {
         var res = await fetch(API_BASE + '/api/admin/gcr/entities/' + entityId + '/invite', {
           method: 'POST',
-          headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }
+          headers: { 'Content-Type': 'application/json' }
         });
         var data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Invite failed');
@@ -2956,11 +2928,10 @@
     }
 
     async function toggleGCRLive(entityId, isActive, checkboxEl) {
-      var token = getAuthToken();
-      try {
+            try {
         var res = await fetch(API_BASE + '/api/admin/gcr/entities/' + entityId, {
           method: 'PUT',
-          headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ entity: { is_active: isActive } })
         });
         if (!res.ok) throw new Error('Save failed');
@@ -2983,13 +2954,12 @@
 
     async function autoActivateTop5() {
       if (!confirm('This will score every entity by data completeness and set the top 5 per category to LIVE — all others will be turned off. Continue?')) return;
-      var token = getAuthToken();
-      var btn = document.querySelector('[onclick="autoActivateTop5()"]');
+            var btn = document.querySelector('[onclick="autoActivateTop5()"]');
       if (btn) { btn.disabled = true; btn.textContent = '⏳ Running...'; }
       try {
         var res = await fetch(API_BASE + '/api/admin/gcr/auto-activate-top5', {
           method: 'POST',
-          headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({})
         });
         var d = await res.json();
@@ -3059,8 +3029,7 @@
 
     async function saveGCRBusiness(e) {
       e.preventDefault();
-      var token = getAuthToken();
-      var entityId = document.getElementById('gcr-edit-site-id').value;
+            var entityId = document.getElementById('gcr-edit-site-id').value;
       var entity = {
         name: document.getElementById('gcr-edit-name').value,
         entity_subtype: document.getElementById('gcr-edit-type').value,
@@ -3074,7 +3043,7 @@
       try {
         var res = await fetch(API_BASE + '/api/admin/gcr/entities/' + entityId, {
           method: 'PUT',
-          headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ entity })
         });
         var result = await res.json();
@@ -3121,8 +3090,7 @@
 
     async function startCSVImport() {
       if (!_csvRows.length) return;
-      var token = getAuthToken();
-      var btn = document.getElementById('csv-import-btn');
+            var btn = document.getElementById('csv-import-btn');
       var progress = document.getElementById('csv-import-progress');
       var progressText = document.getElementById('csv-progress-text');
       var progressBar = document.getElementById('csv-progress-bar');
@@ -3135,7 +3103,7 @@
         try {
           var res = await fetch(API_BASE + '/api/admin/gcr/import-csv', {
             method: 'POST',
-            headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(_csvRows[i])
           });
           var r = await res.json();
@@ -3156,9 +3124,8 @@
 
     async function loadGCREvents() {
       _eventsLoaded = true;
-      var token = getAuthToken();
-      try {
-        var res = await fetch(API_BASE + '/api/admin/gcr/events', { headers: { 'Authorization': 'Bearer ' + token } });
+            try {
+        var res = await fetch(API_BASE + '/api/admin/gcr/events' );
         var events = res.ok ? await res.json() : [];
         if (!events.length) {
           document.getElementById('gcr-events-body').innerHTML = '<tr><td colspan="5" style="padding:40px;text-align:center;color:var(--text-muted);">No events.</td></tr>';
@@ -3196,16 +3163,14 @@
       if (!slug) return null;
       // If it looks like a UUID, use directly
       if (/^[0-9a-f-]{36}$/i.test(slug)) return slug;
-      var token = getAuthToken();
-      var res = await fetch(API_BASE + '/api/gcr/entity/' + encodeURIComponent(slug.trim()));
+            var res = await fetch(API_BASE + '/api/gcr/entity/' + encodeURIComponent(slug.trim()));
       var data = res.ok ? await res.json() : null;
       return data && data.entity ? data.entity.id : null;
     }
 
     async function saveEvent(e) {
       e.preventDefault();
-      var token = getAuthToken();
-      var id = document.getElementById('event-id').value;
+            var id = document.getElementById('event-id').value;
       var slug = document.getElementById('event-slug').value.trim();
       var entityId = document.getElementById('event-entity-id').value || await resolveEntityId(slug);
       if (!entityId) { toast('Entity not found for slug: ' + slug, 'error'); return; }
@@ -3232,7 +3197,7 @@
       var url = id ? API_BASE + '/api/admin/gcr/events/' + id : API_BASE + '/api/admin/gcr/events';
       var method = id ? 'PUT' : 'POST';
       try {
-        var res = await fetch(url, { method: method, headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+        var res = await fetch(url, { method: method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
         var result = await res.json();
         if (result.error) { toast(result.error, 'error'); return; }
         toast('Event saved!');
@@ -3244,9 +3209,8 @@
 
     async function deleteEvent(id) {
       if (!confirm('Delete this event?')) return;
-      var token = getAuthToken();
-      try {
-        await fetch(API_BASE + '/api/admin/gcr/events/' + id, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+            try {
+        await fetch(API_BASE + '/api/admin/gcr/events/' + id, { method: 'DELETE', headers: { } });
         toast('Event deleted.');
         _eventsLoaded = false;
         loadGCREvents();
@@ -3258,9 +3222,8 @@
 
     async function loadGCRSpecials() {
       _specialsLoaded = true;
-      var token = getAuthToken();
-      try {
-        var res = await fetch(API_BASE + '/api/admin/gcr/specials', { headers: { 'Authorization': 'Bearer ' + token } });
+            try {
+        var res = await fetch(API_BASE + '/api/admin/gcr/specials' );
         var specials = res.ok ? await res.json() : [];
         if (!specials.length) {
           document.getElementById('gcr-specials-body').innerHTML = '<tr><td colspan="5" style="padding:40px;text-align:center;color:var(--text-muted);">No specials.</td></tr>';
@@ -3295,8 +3258,7 @@
 
     async function saveSpecial(e) {
       e.preventDefault();
-      var token = getAuthToken();
-      var id = document.getElementById('special-id').value;
+            var id = document.getElementById('special-id').value;
       var slug = document.getElementById('special-slug').value.trim();
       var entityId = document.getElementById('special-entity-id').value || await resolveEntityId(slug);
       if (!entityId) { toast('Entity not found for slug: ' + slug, 'error'); return; }
@@ -3315,7 +3277,7 @@
       var url = id ? API_BASE + '/api/admin/gcr/specials/' + id : API_BASE + '/api/admin/gcr/specials';
       var method = id ? 'PUT' : 'POST';
       try {
-        var res = await fetch(url, { method: method, headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+        var res = await fetch(url, { method: method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
         var result = await res.json();
         if (result.error) { toast(result.error, 'error'); return; }
         toast('Special saved!');
@@ -3327,9 +3289,8 @@
 
     async function deleteSpecial(id) {
       if (!confirm('Delete this special?')) return;
-      var token = getAuthToken();
-      try {
-        await fetch(API_BASE + '/api/admin/gcr/specials/' + id, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+            try {
+        await fetch(API_BASE + '/api/admin/gcr/specials/' + id, { method: 'DELETE', headers: { } });
         toast('Special deleted.');
         _specialsLoaded = false;
         loadGCRSpecials();
@@ -3358,9 +3319,8 @@
 
     async function processBulkEvents() {
       if (!_bulkEventsData.length) { toast('No valid CSV loaded', 'error'); return; }
-      var token = getAuthToken();
-      // Match business names to site_ids
-      var res = await fetch(API_BASE + '/api/admin/gcr/businesses', { headers: { 'Authorization': 'Bearer ' + token } });
+            // Match business names to site_ids
+      var res = await fetch(API_BASE + '/api/admin/gcr/businesses' );
       var bizList = res.ok ? await res.json() : [];
       var matched = [], unmatched = [];
       _bulkEventsData.forEach(function(row) {
@@ -3378,14 +3338,13 @@
     }
 
     async function uploadBulkEvents() {
-      var token = getAuthToken();
-      var events = window._matchedBulkEvents || [];
+            var events = window._matchedBulkEvents || [];
       var success = 0, errors = 0;
       for (var i = 0; i < events.length; i++) {
         try {
           var res = await fetch(API_BASE + '/api/admin/gcr/events', {
             method: 'POST',
-            headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(events[i])
           });
           var r = await res.json();
@@ -3424,8 +3383,7 @@
 
     // ── BOOKINGS ──────────────────────────────────────────
     async function loadBookings() {
-      var token = getAuthToken();
-      var siteId = document.getElementById('bk-filter-site').value;
+            var siteId = document.getElementById('bk-filter-site').value;
       var status = document.getElementById('bk-filter-status').value;
       var url = API_BASE + '/api/admin/bookings';
       var params = [];
@@ -3435,7 +3393,7 @@
       var container = document.getElementById('bk-list');
       container.innerHTML = '<div style="color:var(--text-muted);padding:20px;">Loading…</div>';
       try {
-        var res = await fetch(url, { headers: { 'Authorization': 'Bearer ' + token } });
+        var res = await fetch(url );
         var bookings = await res.json();
         if (!bookings.length) { container.innerHTML = '<div class="card" style="padding:24px;color:var(--text-muted);text-align:center;">No bookings found.</div>'; return; }
         var h = '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13px;">';
@@ -3473,16 +3431,14 @@
 
     async function cancelBooking(id) {
       if (!confirm('Cancel this booking?')) return;
-      var token = getAuthToken();
-      var res = await fetch(API_BASE + '/api/admin/bookings/' + id + '/cancel', { method: 'PATCH', headers: { 'Authorization': 'Bearer ' + token } });
+            var res = await fetch(API_BASE + '/api/admin/bookings/' + id + '/cancel', { method: 'PATCH', headers: { } });
       if (res.ok) { toast('Booking cancelled', 'success'); loadBookings(); }
       else toast('Failed to cancel booking', 'error');
     }
 
     async function deleteBooking(id) {
       if (!confirm('Permanently delete this booking? This cannot be undone.')) return;
-      var token = getAuthToken();
-      var res = await fetch(API_BASE + '/api/admin/bookings/' + id, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+            var res = await fetch(API_BASE + '/api/admin/bookings/' + id, { method: 'DELETE', headers: { } });
       if (res.ok) { toast('Booking deleted', 'success'); loadBookings(); }
       else toast('Failed to delete booking', 'error');
     }
@@ -3517,9 +3473,8 @@
 
     async function loadUsers() {
       _usersLoaded = true;
-      var token = getAuthToken();
-      try {
-        var res = await fetch(API_BASE + '/api/admin/users', { headers: { 'Authorization': 'Bearer ' + token } });
+            try {
+        var res = await fetch(API_BASE + '/api/admin/users' );
         var data = res.ok ? await res.json() : {};
         var users = data.users || [];
         if (!users.length) { document.getElementById('users-list').innerHTML = '<div style="color:var(--text-muted);font-size:13px;">No users found.</div>'; return; }
@@ -3552,13 +3507,12 @@
     }
 
     function fixSquareLocation() {
-      var token = getAuthToken();
-      var siteId = document.getElementById('fix-sq-site-id').value.trim();
+            var siteId = document.getElementById('fix-sq-site-id').value.trim();
       var locationId = document.getElementById('fix-sq-location-id').value.trim();
       if (!siteId || !locationId) { toast('Enter both Site ID and Location ID', 'error'); return; }
       fetch(API_BASE + '/api/admin/set-connection', {
         method: 'POST',
-        headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ site_id: siteId, provider: 'square_location_id', value: locationId })
       }).then(function(r) { return r.json(); }).then(function(d) {
         if (d.error) { toast('Error: ' + d.error, 'error'); return; }
@@ -3568,15 +3522,14 @@
     }
 
     function saveSqPlatformCredentials() {
-      var token = getAuthToken();
-      var appId = document.getElementById('sq-platform-app-id').value.trim();
+            var appId = document.getElementById('sq-platform-app-id').value.trim();
       var secret = document.getElementById('sq-platform-secret').value.trim();
       if (!appId || !secret) { toast('App ID and Client Secret required', 'error'); return; }
       var btn = document.getElementById('save-sq-platform-btn');
       btn.textContent = 'Saving...'; btn.disabled = true;
       fetch(API_BASE + '/api/admin/save-api-key', {
         method: 'POST',
-        headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ provider: 'square', appId: appId, secret: secret, mode: _sqPlatformMode })
       }).then(function(r) { return r.json(); }).then(function(data) {
         if (data.error) { toast('Error: ' + data.error, 'error'); btn.textContent = 'Save Square Credentials'; btn.disabled = false; return; }
@@ -3589,8 +3542,7 @@
     }
 
     function saveAPIKey(provider) {
-      var token = getAuthToken();
-      var data = { provider: provider };
+            var data = { provider: provider };
       if (provider === 'openai') {
         data.key = document.getElementById('openai-key').value.trim();
         data.model = document.getElementById('openai-model').value;
@@ -3611,7 +3563,7 @@
       }
       fetch(API_BASE + '/api/admin/save-api-key', {
         method: 'POST',
-        headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data)
       }).then(function(r) { return r.json(); }).then(function(d) {
         if (d.error) { toast(d.error, 'error'); return; }
@@ -3755,9 +3707,8 @@
       document.getElementById('bizEditorModal').style.display = 'block';
       document.getElementById('biz-editor-title').textContent = 'Loading...';
       switchBizTab('basic');
-      var token = getAuthToken();
-      try {
-        var res = await fetch(API_BASE + '/api/admin/gcr/business-data/' + siteId, { headers: { 'Authorization': 'Bearer ' + token } });
+            try {
+        var res = await fetch(API_BASE + '/api/admin/gcr/business-data/' + siteId );
         _bizEditorData = await res.json();
         var biz = _bizEditorData.business || {};
         var content = _bizEditorData.content || {};
@@ -3897,12 +3848,11 @@
     }
 
     async function saveBizMenu() {
-      var token = getAuthToken();
-      var allItems = _bizMenuItems.concat(_bizDrinkItems);
+            var allItems = _bizMenuItems.concat(_bizDrinkItems);
       try {
         var res = await fetch(API_BASE + '/api/admin/businesses/' + _bizEditorSiteId + '/full', {
           method: 'PUT',
-          headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ menu: allItems.filter(function(i) { return i.name; }) })
         });
         var r = await res.json();
@@ -3932,8 +3882,7 @@
     function addHHItem() { _bizHHItems.push({ item_name: '', description: '', price: '' }); renderHHItems(); }
 
     async function saveBizHappyHour() {
-      var token = getAuthToken();
-      var hhData = {
+            var hhData = {
         days: document.getElementById('be-hh-days').value,
         start: document.getElementById('be-hh-start').value,
         end: document.getElementById('be-hh-end').value,
@@ -3942,7 +3891,7 @@
       try {
         var res = await fetch(API_BASE + '/api/admin/businesses/' + _bizEditorSiteId + '/full', {
           method: 'PUT',
-          headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ happyHour: hhData })
         });
         var r = await res.json();
@@ -3974,11 +3923,10 @@
     function addBizSpecial() { _bizSpecials.push({ special_name: '', description: '', day: '', time: '', price: '', discount: '' }); renderBizSpecials(); }
 
     async function saveBizSpecials() {
-      var token = getAuthToken();
-      try {
+            try {
         var res = await fetch(API_BASE + '/api/admin/businesses/' + _bizEditorSiteId + '/full', {
           method: 'PUT',
-          headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ specials: _bizSpecials.filter(function(s) { return s.special_name; }) })
         });
         toast('Specials saved!');
@@ -4010,11 +3958,10 @@
     function addBizEvent() { _bizEvents.push({ event_name: '', description: '', date: '', time: '', location: '', image_url: '' }); renderBizEvents(); }
 
     async function saveBizEvents() {
-      var token = getAuthToken();
-      try {
+            try {
         var res = await fetch(API_BASE + '/api/admin/businesses/' + _bizEditorSiteId + '/full', {
           method: 'PUT',
-          headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ events: _bizEvents.filter(function(e) { return e.event_name; }) })
         });
         toast('Events saved!');
@@ -4023,8 +3970,7 @@
 
     // ── BASIC / LOCATION / HOURS SAVE ────────────────
     async function saveBizBasic() {
-      var token = getAuthToken();
-      var data = {
+            var data = {
         basic: {
           name: document.getElementById('be-name').value,
           type: document.getElementById('be-type').value,
@@ -4044,7 +3990,7 @@
       };
       try {
         await fetch(API_BASE + '/api/admin/businesses/' + _bizEditorSiteId + '/full', {
-          method: 'PUT', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+          method: 'PUT', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(data)
         });
         toast('Info saved!');
@@ -4053,10 +3999,9 @@
     }
 
     async function saveBizLocation() {
-      var token = getAuthToken();
-      try {
+            try {
         await fetch(API_BASE + '/api/admin/businesses/' + _bizEditorSiteId + '/full', {
-          method: 'PUT', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+          method: 'PUT', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ location: {
             address: document.getElementById('be-address').value,
             city: document.getElementById('be-city').value,
@@ -4072,8 +4017,7 @@
     }
 
     async function saveBizHours() {
-      var token = getAuthToken();
-      var hoursData = { hours_text: '' };
+            var hoursData = { hours_text: '' };
       ['mon','tue','wed','thu','fri','sat','sun'].forEach(function(d) {
         hoursData['hours_' + d] = document.getElementById('be-hours-' + d).value;
       });
@@ -4088,7 +4032,7 @@
       hoursData.alcohol = document.getElementById('be-alcohol').checked;
       try {
         await fetch(API_BASE + '/api/admin/businesses/' + _bizEditorSiteId + '/full', {
-          method: 'PUT', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+          method: 'PUT', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ hours: hoursData })
         });
         toast('Hours saved!');
@@ -4109,8 +4053,7 @@
     async function uploadBizPhotos() {
       var files = document.getElementById('be-photo-upload').files;
       if (!files.length) return;
-      var token = getAuthToken();
-      var status = document.getElementById('be-upload-status');
+            var status = document.getElementById('be-upload-status');
       status.textContent = 'Uploading ' + files.length + ' photo(s)...';
       var success = 0;
       for (var i = 0; i < files.length; i++) {
@@ -4121,7 +4064,7 @@
         try {
           var res = await fetch(API_BASE + '/api/admin/upload-photo', {
             method: 'POST',
-            headers: { 'Authorization': 'Bearer ' + token },
+            headers: { },
             body: fd
           });
           var r = await res.json();
@@ -4130,7 +4073,7 @@
       }
       status.textContent = success + ' of ' + files.length + ' uploaded.';
       // Reload photos
-      var res2 = await fetch(API_BASE + '/api/admin/gcr/business-data/' + _bizEditorSiteId, { headers: { 'Authorization': 'Bearer ' + token } });
+      var res2 = await fetch(API_BASE + '/api/admin/gcr/business-data/' + _bizEditorSiteId );
       var d = await res2.json();
       renderBizPhotos(d.media || []);
     }
@@ -4138,11 +4081,10 @@
     async function addPhotoByUrl() {
       var url = document.getElementById('be-photo-url').value.trim();
       if (!url) return;
-      var token = getAuthToken();
-      try {
+            try {
         await fetch(API_BASE + '/api/dashboard/gallery', {
           method: 'POST',
-          headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ url: url, filename: url.split('/').pop(), site_id: _bizEditorSiteId })
         });
         document.getElementById('be-photo-url').value = '';
@@ -4151,9 +4093,8 @@
     }
 
     async function deletePhoto(id, btn) {
-      var token = getAuthToken();
-      try {
-        await fetch(API_BASE + '/api/dashboard/gallery/' + id, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+            try {
+        await fetch(API_BASE + '/api/dashboard/gallery/' + id, { method: 'DELETE', headers: { } });
         btn.closest('div').parentElement.remove();
         toast('Photo deleted.');
       } catch(e) { toast(e.message, 'error'); }
@@ -4162,9 +4103,8 @@
     // ── AI SETTINGS ───────────────────────────────────
 
     async function loadAISettings() {
-      var token = getAuthToken(); if (!token) return;
-      try {
-        var r = await fetch(API_BASE + '/api/admin/ai-settings', { headers: { 'Authorization': 'Bearer ' + token } });
+            try {
+        var r = await fetch(API_BASE + '/api/admin/ai-settings' );
         if (!r.ok) throw new Error(await r.text());
         var d = await r.json();
         document.getElementById('ai-chat-provider').value   = d.chat_provider  || 'anthropic';
@@ -4198,8 +4138,7 @@
     }
 
     async function saveAISettings() {
-      var token = getAuthToken(); if (!token) return;
-      var body = {
+            var body = {
         chat_provider:  document.getElementById('ai-chat-provider').value,
         chat_model:     document.getElementById('ai-chat-model').value,
         embed_provider: document.getElementById('ai-embed-provider').value,
@@ -4223,7 +4162,7 @@
       var embedKey = (document.getElementById('ai-embed-key') || {}).value || '';
       if (embedKey.trim()) body.embed_api_key = embedKey.trim();
       try {
-        var r = await fetch(API_BASE + '/api/admin/ai-settings', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }, body: JSON.stringify(body) });
+        var r = await fetch(API_BASE + '/api/admin/ai-settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
         if (!r.ok) throw new Error(await r.text());
         toast('AI settings saved!');
         // Clear key fields
@@ -4237,9 +4176,8 @@
     // ── RAG INDEX ────────────────────────────────────
 
     async function loadRAGStatus() {
-      var token = getAuthToken(); if (!token) return;
-      try {
-        var r = await fetch(API_BASE + '/api/admin/rag-status', { headers: { 'Authorization': 'Bearer ' + token } });
+            try {
+        var r = await fetch(API_BASE + '/api/admin/rag-status' );
         if (!r.ok) throw new Error(await r.text());
         var d = await r.json();
         document.getElementById('rag-stat-indexed').textContent = d.indexed_businesses;
@@ -4265,10 +4203,9 @@
     }
 
     async function reindexOne(slug) {
-      var token = getAuthToken(); if (!token) return;
-      toast('Reindexing ' + slug + '...');
+            toast('Reindexing ' + slug + '...');
       try {
-        var r = await fetch(API_BASE + '/api/gcr/reindex/' + slug, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }, body: JSON.stringify({}) });
+        var r = await fetch(API_BASE + '/api/gcr/reindex/' + slug, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
         if (!r.ok) throw new Error(await r.text());
         var d = await r.json();
         toast(slug + ' reindexed: ' + d.chunks_indexed + ' chunks');
@@ -4280,9 +4217,8 @@
       if (!confirm('This will reindex ALL GCR businesses. It may take several minutes and use embedding API credits. Continue?')) return;
       toast('Starting full reindex — check the AI Index page for progress...');
       // We don't have a "reindex all" endpoint — we trigger each one
-      var token = getAuthToken(); if (!token) return;
-      try {
-        var r = await fetch(API_BASE + '/api/admin/rag-status', { headers: { 'Authorization': 'Bearer ' + token } });
+            try {
+        var r = await fetch(API_BASE + '/api/admin/rag-status' );
         var d = await r.json();
         for (var i = 0; i < d.businesses.length; i++) {
           await reindexOne(d.businesses[i].slug);
@@ -4327,8 +4263,7 @@
       statusEl.style.display = '';
       statusEl.style.color   = 'var(--text-muted)';
       statusEl.textContent   = '🤖 Fetching + structuring with Grok AI: ' + url + ' (15-30s)...';
-      var token = getAuthToken(); if (!token) return;
-
+      
       // Hide step1, show loading
       document.getElementById('ao-step1').style.display   = 'none';
       document.getElementById('ao-loading').style.display = '';
@@ -4338,7 +4273,7 @@
       try {
         var r = await fetch(API_BASE + '/api/admin/ai-scrape-url', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ url })
         });
         if (!r.ok) {
@@ -4380,11 +4315,10 @@
       document.getElementById('ao-loading').style.display = '';
       document.getElementById('ao-step2').style.display   = 'none';
       document.getElementById('ao-saved').style.display   = 'none';
-      var token = getAuthToken(); if (!token) return;
-      try {
+            try {
         var r = await fetch(API_BASE + '/api/admin/ai-organize', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ raw_text: raw, business_type: type || undefined })
         });
         if (!r.ok) { var e = await r.json(); throw new Error(e.error || 'AI organize failed'); }
@@ -4526,11 +4460,10 @@
       // Sync editable fields
       ['ao-f-name','ao-f-type','ao-f-subdomain','ao-f-tagline','ao-f-phone','ao-f-address','ao-f-city','ao-f-state','ao-f-website','ao-f-price-range','ao-f-description'].forEach(syncAOField);
 
-      var token = getAuthToken(); if (!token) return;
-      try {
+            try {
         var r = await fetch(API_BASE + '/api/admin/ai-save-business', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ business: _aoResult })
         });
         if (!r.ok) { var e = await r.json(); throw new Error(e.error || 'Save failed'); }
@@ -4567,9 +4500,8 @@
       if (document.getElementById('grok-chat-messages')) document.getElementById('grok-chat-messages').innerHTML = '<div style="text-align:center;color:var(--text-muted);font-size:13px;padding:20px;">Opening Grok AI Chat will auto-brief you on this business.</div>';
       showPage('biz-dashboard');
       document.getElementById('bd-biz-name').textContent = 'Loading…';
-      var token = getAuthToken();
       try {
-        var res = await fetch(API_BASE + '/api/admin/gcr/business-data/' + siteId, { headers: { 'Authorization': 'Bearer ' + token } });
+        var res = await fetch(API_BASE + '/api/admin/gcr/business-data/' + siteId);
         _bdData = await res.json();
         var b = _bdData.business || {};
         _bdSlug = b.slug || siteId;
@@ -4619,8 +4551,7 @@
     }
 
     async function saveBizDashProfile() {
-      var token = getAuthToken();
-      var entity = {
+            var entity = {
         name:             (document.getElementById('bd-prof-name')||{}).value,
         entity_type:      (document.getElementById('bd-prof-type')||{}).value,
         icon:             (document.getElementById('bd-prof-emoji')||{}).value,
@@ -4654,7 +4585,7 @@
         featured:         (document.getElementById('bd-gcr-featured')||{}).checked,
       };
       try {
-        var res = await fetch(API_BASE + '/api/admin/gcr/entities/' + _bdSiteId, { method: 'PUT', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ entity: entity }) });
+        var res = await fetch(API_BASE + '/api/admin/gcr/entities/' + _bdSiteId, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ entity: entity }) });
         if (!res.ok) throw new Error((await res.json()).error || 'Save failed');
         toast('Profile saved!', 'success');
       } catch(err) { toast(err.message, 'error'); }
@@ -4686,18 +4617,17 @@
       document.getElementById('modal-biz-menuitem').style.display = 'flex';
     }
     async function saveBizMenuItemFromModal() {
-      var token = getAuthToken();
-      var isDrink = document.getElementById('bd-menuitem-form-type').value === 'drink';
+            var isDrink = document.getElementById('bd-menuitem-form-type').value === 'drink';
       var id = document.getElementById('bd-menuitem-form-id').value;
       var payload = { item_name: document.getElementById('bd-menuitem-form-name').value, price: parseFloat(document.getElementById('bd-menuitem-form-price').value) || null, description: document.getElementById('bd-menuitem-form-desc').value || null, image_url: document.getElementById('bd-menuitem-form-photo').value || null };
       var method = id ? 'PUT' : 'POST';
       var table = isDrink ? 'drink-items' : 'menu-items';
       var url = id ? API_BASE + '/api/admin/gcr/' + table + '/' + id : API_BASE + '/api/admin/gcr/entities/' + _bdSiteId + '/' + table;
       try {
-        var res = await fetch(url, { method: method, headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        var res = await fetch(url, { method: method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
         if (!res.ok) throw new Error('Save failed');
         document.getElementById('modal-biz-menuitem').style.display = 'none';
-        var d = await (await fetch(API_BASE + '/api/admin/gcr/business-data/' + _bdSiteId, { headers: { 'Authorization': 'Bearer ' + token } })).json();
+        var d = await (await fetch(API_BASE + '/api/admin/gcr/business-data/' + _bdSiteId )).json();
         _bdMenuItems2 = d.menu || [];
         _bdDrinkItems2 = d.drinks || [];
         renderBizDashMenu(); renderBizDashDrinks(); toast('Saved!', 'success');
@@ -4705,9 +4635,8 @@
     }
     async function deleteBizMenuItem(id, type) {
       if (!confirm('Delete this item?')) return;
-      var token = getAuthToken();
-      var table = type === 'drink' ? 'drink-items' : 'menu-items';
-      await fetch(API_BASE + '/api/admin/gcr/' + table + '/' + id, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+            var table = type === 'drink' ? 'drink-items' : 'menu-items';
+      await fetch(API_BASE + '/api/admin/gcr/' + table + '/' + id, { method: 'DELETE', headers: { } });
       if (type === 'drink') { _bdDrinkItems2 = _bdDrinkItems2.filter(function(i){ return i.id !== id; }); renderBizDashDrinks(); }
       else { _bdMenuItems2 = _bdMenuItems2.filter(function(i){ return i.id !== id; }); renderBizDashMenu(); }
       toast('Deleted', 'success');
@@ -4722,9 +4651,8 @@
     }
     function addBizHHDeal() { _bdHHDeals.push({ item_name: '', price: '' }); renderBizHHDeals(); }
     async function saveBizDashHappyHour() {
-      var token = getAuthToken();
-      try {
-        var res = await fetch(API_BASE + '/api/admin/gcr/entities/' + _bdSiteId + '/happy-hour', { method: 'PUT', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ hh_days: document.getElementById('bd-hh-days').value, hh_start: document.getElementById('bd-hh-start').value, hh_end: document.getElementById('bd-hh-end').value }) });
+            try {
+        var res = await fetch(API_BASE + '/api/admin/gcr/entities/' + _bdSiteId + '/happy-hour', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hh_days: document.getElementById('bd-hh-days').value, hh_start: document.getElementById('bd-hh-start').value, hh_end: document.getElementById('bd-hh-end').value }) });
         if (!res.ok) throw new Error('Save failed');
         toast('Happy hour saved!', 'success');
       } catch(err) { toast(err.message, 'error'); }
@@ -4749,23 +4677,21 @@
       document.getElementById('modal-biz-special').style.display = 'flex';
     }
     async function saveBizSpecialItem() {
-      var token = getAuthToken();
-      var payload = { special_name: document.getElementById('bd-special-form-name').value, description: document.getElementById('bd-special-form-desc').value, days: document.getElementById('bd-special-form-day').value.split(',').map(function(s){ return s.trim(); }).filter(Boolean), discount_text: document.getElementById('bd-special-form-discount').value, start_time: document.getElementById('bd-special-form-start').value, end_time: document.getElementById('bd-special-form-end').value, active: true };
+            var payload = { special_name: document.getElementById('bd-special-form-name').value, description: document.getElementById('bd-special-form-desc').value, days: document.getElementById('bd-special-form-day').value.split(',').map(function(s){ return s.trim(); }).filter(Boolean), discount_text: document.getElementById('bd-special-form-discount').value, start_time: document.getElementById('bd-special-form-start').value, end_time: document.getElementById('bd-special-form-end').value, active: true };
       var id = document.getElementById('bd-special-form-id').value; if (id) payload.id = id;
       try {
         var method = id ? 'PUT' : 'POST';
         var url = id ? API_BASE + '/api/admin/gcr/specials/' + id : API_BASE + '/api/admin/gcr/specials';
-        var res = await fetch(url, { method: method, headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({}, payload, { entity_id: _bdSiteId })) });
+        var res = await fetch(url, { method: method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({}, payload, { entity_id: _bdSiteId })) });
         if (!res.ok) throw new Error('Save failed');
         document.getElementById('modal-biz-special').style.display = 'none';
-        var d = await (await fetch(API_BASE + '/api/admin/gcr/business-data/' + _bdSiteId, { headers: { 'Authorization': 'Bearer ' + token } })).json();
+        var d = await (await fetch(API_BASE + '/api/admin/gcr/business-data/' + _bdSiteId )).json();
         _bdSpecials2 = d.specials || []; renderBizDashSpecials(); toast('Saved!', 'success');
       } catch(err) { toast(err.message, 'error'); }
     }
     async function deleteBizSpecialItem(id) {
       if (!confirm('Delete?')) return;
-      var token = getAuthToken();
-      await fetch(API_BASE + '/api/admin/gcr/specials/' + id, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+            await fetch(API_BASE + '/api/admin/gcr/specials/' + id, { method: 'DELETE', headers: { } });
       _bdSpecials2 = _bdSpecials2.filter(function(s){ return s.id !== id; }); renderBizDashSpecials(); toast('Deleted', 'success');
     }
 
@@ -4787,23 +4713,21 @@
       document.getElementById('modal-biz-event').style.display = 'flex';
     }
     async function saveBizEventItem() {
-      var token = getAuthToken();
-      var payload = { event_name: document.getElementById('bd-event-form-title').value, description: document.getElementById('bd-event-form-desc').value, event_date: document.getElementById('bd-event-form-date').value, start_time: document.getElementById('bd-event-form-time').value, image_url: document.getElementById('bd-event-form-photo').value, active: true };
+            var payload = { event_name: document.getElementById('bd-event-form-title').value, description: document.getElementById('bd-event-form-desc').value, event_date: document.getElementById('bd-event-form-date').value, start_time: document.getElementById('bd-event-form-time').value, image_url: document.getElementById('bd-event-form-photo').value, active: true };
       var id = document.getElementById('bd-event-form-id').value; if (id) payload.id = id;
       try {
         var method = id ? 'PUT' : 'POST';
         var url = id ? API_BASE + '/api/admin/gcr/events/' + id : API_BASE + '/api/admin/gcr/events';
-        var res = await fetch(url, { method: method, headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({}, payload, { entity_id: _bdSiteId })) });
+        var res = await fetch(url, { method: method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({}, payload, { entity_id: _bdSiteId })) });
         if (!res.ok) throw new Error('Save failed');
         document.getElementById('modal-biz-event').style.display = 'none';
-        var d = await (await fetch(API_BASE + '/api/admin/gcr/business-data/' + _bdSiteId, { headers: { 'Authorization': 'Bearer ' + token } })).json();
+        var d = await (await fetch(API_BASE + '/api/admin/gcr/business-data/' + _bdSiteId )).json();
         _bdEvents2 = d.events || []; renderBizDashEvents(); toast('Saved!', 'success');
       } catch(err) { toast(err.message, 'error'); }
     }
     async function deleteBizEventItem(id) {
       if (!confirm('Delete?')) return;
-      var token = getAuthToken();
-      await fetch(API_BASE + '/api/admin/gcr/events/' + id, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+            await fetch(API_BASE + '/api/admin/gcr/events/' + id, { method: 'DELETE', headers: { } });
       _bdEvents2 = _bdEvents2.filter(function(e){ return e.id !== id; }); renderBizDashEvents(); toast('Deleted', 'success');
     }
 
@@ -4832,9 +4756,8 @@
     }
     function deleteBizFleetItem(idx) { if (!confirm('Delete?')) return; _bdFleetItems.splice(idx, 1); renderBizFleet(); }
     async function saveBizFleet() {
-      var token = getAuthToken();
-      try {
-        var res = await fetch(API_BASE + '/api/admin/businesses/' + _bdSiteId + '/fleet', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ items: _bdFleetItems }) });
+            try {
+        var res = await fetch(API_BASE + '/api/admin/businesses/' + _bdSiteId + '/fleet', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: _bdFleetItems }) });
         if (!res.ok) throw new Error('Save failed');
         toast('Fleet saved!', 'success');
       } catch(err) { toast(err.message, 'error'); }
@@ -4863,9 +4786,8 @@
     }
     function deleteBizAddonItem(idx) { if (!confirm('Delete?')) return; _bdAddonItems.splice(idx, 1); renderBizAddons(); }
     async function saveBizAddons() {
-      var token = getAuthToken();
-      try {
-        var res = await fetch(API_BASE + '/api/admin/businesses/' + _bdSiteId + '/addons', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ items: _bdAddonItems }) });
+            try {
+        var res = await fetch(API_BASE + '/api/admin/businesses/' + _bdSiteId + '/addons', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: _bdAddonItems }) });
         if (!res.ok) throw new Error('Save failed');
         toast('Add-ons saved!', 'success');
       } catch(err) { toast(err.message, 'error'); }
@@ -4881,15 +4803,13 @@
       }).join('') : '<div style="color:var(--text-muted);font-size:13px;">No reviews yet.</div>';
     }
     async function approveBizReview(id) {
-      var token = getAuthToken();
-      await fetch(API_BASE + '/api/admin/businesses/' + _bdSiteId + '/reviews/' + id, { method: 'PUT', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ active: true }) });
+            await fetch(API_BASE + '/api/admin/businesses/' + _bdSiteId + '/reviews/' + id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ active: true }) });
       if (_bdData && _bdData.reviews) { var r = _bdData.reviews.find(function(x){ return x.id === id; }); if (r) r.active = true; }
       renderBizDashReviews(); toast('Approved!', 'success');
     }
     async function deleteBizReview(id) {
       if (!confirm('Delete review?')) return;
-      var token = getAuthToken();
-      await fetch(API_BASE + '/api/admin/businesses/' + _bdSiteId + '/reviews/' + id, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+            await fetch(API_BASE + '/api/admin/businesses/' + _bdSiteId + '/reviews/' + id, { method: 'DELETE', headers: { } });
       if (_bdData && _bdData.reviews) _bdData.reviews = _bdData.reviews.filter(function(r){ return r.id !== id; });
       renderBizDashReviews(); toast('Deleted', 'success');
     }
@@ -4931,9 +4851,8 @@
     }
     function deleteBizScheduleSlot(idx) { if (!confirm('Delete?')) return; _bdScheduleSlots.splice(idx, 1); renderBizSchedule(); }
     async function saveBizSchedule() {
-      var token = getAuthToken();
-      try {
-        var res = await fetch(API_BASE + '/api/admin/businesses/' + _bdSiteId + '/schedule', { method: 'PUT', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ schedules: _bdScheduleSlots }) });
+            try {
+        var res = await fetch(API_BASE + '/api/admin/businesses/' + _bdSiteId + '/schedule', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ schedules: _bdScheduleSlots }) });
         if (!res.ok) throw new Error('Save failed');
         toast('Schedule saved!', 'success');
       } catch(err) { toast(err.message, 'error'); }
@@ -4941,28 +4860,25 @@
 
     // ── Highlights / Guest Info / What to Bring ──
     async function saveBizHighlights() {
-      var token = getAuthToken();
-      var arr = document.getElementById('bd-highlights-text').value.split('\n').map(function(s){ return s.trim(); }).filter(Boolean);
+            var arr = document.getElementById('bd-highlights-text').value.split('\n').map(function(s){ return s.trim(); }).filter(Boolean);
       try {
-        var res = await fetch(API_BASE + '/api/admin/businesses/' + _bdSiteId + '/highlights', { method: 'PUT', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ highlights: arr }) });
+        var res = await fetch(API_BASE + '/api/admin/businesses/' + _bdSiteId + '/highlights', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ highlights: arr }) });
         if (!res.ok) throw new Error('Save failed');
         toast('Highlights saved!', 'success');
       } catch(err) { toast(err.message, 'error'); }
     }
     async function saveBizRestrictions() {
-      var token = getAuthToken();
-      var arr = document.getElementById('bd-restrictions-text').value.split('\n').map(function(s){ return s.trim(); }).filter(Boolean);
+            var arr = document.getElementById('bd-restrictions-text').value.split('\n').map(function(s){ return s.trim(); }).filter(Boolean);
       try {
-        var res = await fetch(API_BASE + '/api/admin/businesses/' + _bdSiteId + '/highlights', { method: 'PUT', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ restrictions: arr }) });
+        var res = await fetch(API_BASE + '/api/admin/businesses/' + _bdSiteId + '/highlights', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ restrictions: arr }) });
         if (!res.ok) throw new Error('Save failed');
         toast('Guest info saved!', 'success');
       } catch(err) { toast(err.message, 'error'); }
     }
     async function saveBizWhatToBring() {
-      var token = getAuthToken();
-      var arr = document.getElementById('bd-whatbring-text').value.split('\n').map(function(s){ return s.trim(); }).filter(Boolean);
+            var arr = document.getElementById('bd-whatbring-text').value.split('\n').map(function(s){ return s.trim(); }).filter(Boolean);
       try {
-        var res = await fetch(API_BASE + '/api/admin/businesses/' + _bdSiteId + '/highlights', { method: 'PUT', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ what_to_bring: arr }) });
+        var res = await fetch(API_BASE + '/api/admin/businesses/' + _bdSiteId + '/highlights', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ what_to_bring: arr }) });
         if (!res.ok) throw new Error('Save failed');
         toast('What to bring saved!', 'success');
       } catch(err) { toast(err.message, 'error'); }
@@ -4990,9 +4906,8 @@
     }
     function deleteBizFAQItem(idx) { if (!confirm('Delete?')) return; _bdFaqItems.splice(idx, 1); renderBizFAQs(); }
     async function saveBizFAQ() {
-      var token = getAuthToken();
-      try {
-        var res = await fetch(API_BASE + '/api/admin/businesses/' + _bdSiteId + '/full', { method: 'PUT', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ content: { faq: _bdFaqItems } }) });
+            try {
+        var res = await fetch(API_BASE + '/api/admin/businesses/' + _bdSiteId + '/full', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: { faq: _bdFaqItems } }) });
         if (!res.ok) throw new Error('Save failed');
         toast('FAQ saved!', 'success');
       } catch(err) { toast(err.message, 'error'); }
@@ -5010,44 +4925,40 @@
       var url = document.getElementById('bd-media-url').value.trim();
       var caption = document.getElementById('bd-media-caption').value.trim();
       if (!url) return toast('Enter a URL', 'error');
-      var token = getAuthToken();
-      try {
-        var res = await fetch(API_BASE + '/api/admin/businesses/' + _bdSiteId + '/photos', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ url: url, caption: caption }) });
+            try {
+        var res = await fetch(API_BASE + '/api/admin/businesses/' + _bdSiteId + '/photos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: url, caption: caption }) });
         if (!res.ok) throw new Error('Failed');
         document.getElementById('bd-media-url').value = ''; document.getElementById('bd-media-caption').value = '';
-        var d = await (await fetch(API_BASE + '/api/admin/gcr/business-data/' + _bdSiteId, { headers: { 'Authorization': 'Bearer ' + token } })).json();
+        var d = await (await fetch(API_BASE + '/api/admin/gcr/business-data/' + _bdSiteId )).json();
         _bdData.media = d.media || []; renderBizMedia(); toast('Photo added!', 'success');
       } catch(err) { toast(err.message, 'error'); }
     }
     async function deleteBizPhoto(id) {
       if (!confirm('Delete photo?')) return;
-      var token = getAuthToken();
-      await fetch(API_BASE + '/api/admin/businesses/' + _bdSiteId + '/photos/' + id, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+            await fetch(API_BASE + '/api/admin/businesses/' + _bdSiteId + '/photos/' + id, { method: 'DELETE', headers: { } });
       if (_bdData && _bdData.media) _bdData.media = _bdData.media.filter(function(m){ return m.id !== id; });
       renderBizMedia(); toast('Deleted', 'success');
     }
     async function uploadBizMediaFiles() {
       var input = document.getElementById('bd-media-file');
       if (!input || !input.files || !input.files.length) return toast('Select files first', 'error');
-      var token = getAuthToken(); var uploaded = 0;
-      for (var f of Array.from(input.files)) {
+            for (var f of Array.from(input.files)) {
         try {
           var dataUrl = await new Promise(function(resolve){ var r = new FileReader(); r.onload = function(e){ resolve(e.target.result); }; r.readAsDataURL(f); });
-          var res = await fetch(API_BASE + '/api/admin/businesses/' + _bdSiteId + '/photos', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ url: dataUrl, caption: f.name }) });
+          var res = await fetch(API_BASE + '/api/admin/businesses/' + _bdSiteId + '/photos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: dataUrl, caption: f.name }) });
           if (res.ok) uploaded++;
         } catch(e) { console.error(e); }
       }
       input.value = '';
-      var d = await (await fetch(API_BASE + '/api/admin/gcr/business-data/' + _bdSiteId, { headers: { 'Authorization': 'Bearer ' + token } })).json();
+      var d = await (await fetch(API_BASE + '/api/admin/gcr/business-data/' + _bdSiteId )).json();
       _bdData.media = d.media || []; renderBizMedia(); toast(uploaded + ' photo(s) uploaded!', 'success');
     }
 
     // ── GCR Settings ──
     async function saveBizDashGCRSettings() {
-      var token = getAuthToken();
-      var b = { gcr_listed: document.getElementById('bd-gcr-listed').checked, featured: document.getElementById('bd-gcr-featured').checked, type: document.getElementById('bd-gcr-type').value };
+            var b = { gcr_listed: document.getElementById('bd-gcr-listed').checked, featured: document.getElementById('bd-gcr-featured').checked, type: document.getElementById('bd-gcr-type').value };
       try {
-        var res = await fetch(API_BASE + '/api/admin/businesses/' + _bdSiteId + '/full', { method: 'PUT', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ business: b }) });
+        var res = await fetch(API_BASE + '/api/admin/businesses/' + _bdSiteId + '/full', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ business: b }) });
         if (!res.ok) throw new Error('Save failed');
         toast('GCR settings saved!', 'success');
       } catch(err) { toast(err.message, 'error'); }
@@ -5055,10 +4966,9 @@
 
     // ── SEO ──
     async function saveBizDashSEO() {
-      var token = getAuthToken();
-      var c = { seo_title: document.getElementById('bd-seo-title').value, seo_description: document.getElementById('bd-seo-desc').value, seo_keywords: document.getElementById('bd-seo-keywords').value };
+            var c = { seo_title: document.getElementById('bd-seo-title').value, seo_description: document.getElementById('bd-seo-desc').value, seo_keywords: document.getElementById('bd-seo-keywords').value };
       try {
-        var res = await fetch(API_BASE + '/api/admin/businesses/' + _bdSiteId + '/full', { method: 'PUT', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ content: c }) });
+        var res = await fetch(API_BASE + '/api/admin/businesses/' + _bdSiteId + '/full', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: c }) });
         if (!res.ok) throw new Error('Save failed');
         toast('SEO saved!', 'success');
       } catch(err) { toast(err.message, 'error'); }
@@ -5066,10 +4976,9 @@
 
     // ── Social ──
     async function saveBizDashSocial() {
-      var token = getAuthToken();
-      var b = { instagram: document.getElementById('bd-social-instagram').value, facebook: document.getElementById('bd-social-facebook').value, tiktok: document.getElementById('bd-social-tiktok').value };
+            var b = { instagram: document.getElementById('bd-social-instagram').value, facebook: document.getElementById('bd-social-facebook').value, tiktok: document.getElementById('bd-social-tiktok').value };
       try {
-        var res = await fetch(API_BASE + '/api/admin/businesses/' + _bdSiteId + '/full', { method: 'PUT', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ business: b }) });
+        var res = await fetch(API_BASE + '/api/admin/businesses/' + _bdSiteId + '/full', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ business: b }) });
         if (!res.ok) throw new Error('Save failed');
         toast('Social links saved!', 'success');
       } catch(err) { toast(err.message, 'error'); }
@@ -5100,9 +5009,8 @@
     // ── Load entity list ───────────────────────────────
 
     async function loadEntities() {
-      var token = getAuthToken();
-      try {
-        var res = await fetch(API_BASE + '/api/admin/gcr/entities', { headers: { 'Authorization': 'Bearer ' + token } });
+            try {
+        var res = await fetch(API_BASE + '/api/admin/gcr/entities' );
         var data = await res.json();
         _allEntities = data.entities || [];
         renderEntities(_allEntities);
@@ -5148,11 +5056,10 @@
 
     // ── Toggle entity live/hidden ────────────────────────
     async function toggleEntityActive(entityId, isActive) {
-      var token = getAuthToken();
-      try {
+            try {
         var res = await fetch(API_BASE + '/api/admin/gcr/entities/' + entityId, {
           method: 'PUT',
-          headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ entity: { is_active: isActive } })
         });
         if (!res.ok) throw new Error('Failed');
@@ -5199,8 +5106,7 @@
 
       document.getElementById('mergeModal')?.remove();
       toast('Merging...', 'info');
-      var token = getAuthToken();
-
+      
       try {
         // 1. Get full data for entity B
         var slugB = (_allEntities.find(function(e){return e.id===_mergeEntityB;}) || {}).slug;
@@ -5221,21 +5127,21 @@
           if ((!curA[f] || curA[f] === '') && entB[f]) updateFields[f] = entB[f];
         });
         if (Object.keys(updateFields).length) {
-          await fetch(API_BASE + '/api/admin/gcr/entities/' + _mergeEntityA, { method: 'PUT', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ entity: updateFields }) });
+          await fetch(API_BASE + '/api/admin/gcr/entities/' + _mergeEntityA, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ entity: updateFields }) });
         }
 
         // 4. Copy tags from B (skip dupes)
         var existTags = (dataA.tags||[]).map(function(t){ return t.tag.toLowerCase(); });
         var newTags = (dataB.tags||[]).filter(function(t){ return !existTags.includes(t.tag.toLowerCase()); });
         for (var i=0; i<newTags.length; i++) {
-          await fetch(API_BASE + '/api/admin/gcr/entities/' + _mergeEntityA + '/tags', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ tag: newTags[i].tag, tag_category: newTags[i].tag_category }) });
+          await fetch(API_BASE + '/api/admin/gcr/entities/' + _mergeEntityA + '/tags', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tag: newTags[i].tag, tag_category: newTags[i].tag_category }) });
         }
 
         // 5. Copy features from B (skip dupes)
         var existFeats = (dataA.features||[]).map(function(f){ return f.label.toLowerCase(); });
         var newFeats = (dataB.features||[]).filter(function(f){ return !existFeats.includes(f.label.toLowerCase()); });
         for (var i=0; i<newFeats.length; i++) {
-          await fetch(API_BASE + '/api/admin/gcr/entities/' + _mergeEntityA + '/features', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ label: newFeats[i].label, sort_order: existFeats.length + i }) });
+          await fetch(API_BASE + '/api/admin/gcr/entities/' + _mergeEntityA + '/features', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ label: newFeats[i].label, sort_order: existFeats.length + i }) });
         }
 
         // 6. Copy sections from B that don't exist on A
@@ -5246,12 +5152,12 @@
         var sectionsAdded = 0;
         for (var i=0; i<newSections.length; i++) {
           var s = newSections[i];
-          await fetch(API_BASE + '/api/admin/gcr/entities/' + _mergeEntityA + '/sections', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ section_key: s.section_key, section_label: s.section_label, section_type: s.section_type, sort_order: s.sort_order || 50 }) });
+          await fetch(API_BASE + '/api/admin/gcr/entities/' + _mergeEntityA + '/sections', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ section_key: s.section_key, section_label: s.section_label, section_type: s.section_type, sort_order: s.sort_order || 50 }) });
           sectionsAdded++;
         }
 
         // 7. Delete entity B
-        await fetch(API_BASE + '/api/admin/gcr/entities/' + _mergeEntityB, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+        await fetch(API_BASE + '/api/admin/gcr/entities/' + _mergeEntityB, { method: 'DELETE', headers: { } });
 
         toast('Merged! ' + nameB + ' → ' + nameA + ' (' + newTags.length + ' tags, ' + newFeats.length + ' features, ' + sectionsAdded + ' sections added)', 'success');
         loadEntities();
@@ -5262,11 +5168,10 @@
 
     // ── Toggle entity sponsored ──────────────────────────
     async function toggleEntitySponsored(entityId, isSponsored) {
-      var token = getAuthToken();
-      try {
+            try {
         var res = await fetch(API_BASE + '/api/admin/gcr/entities/' + entityId, {
           method: 'PUT',
-          headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ entity: { is_sponsored: isSponsored, sort_order: isSponsored ? 0 : 999 } })
         });
         if (!res.ok) throw new Error('Failed');
@@ -5280,11 +5185,10 @@
     // ── Delete entity permanently ────────────────────────
     async function deleteEntity(entityId, entityName) {
       if (!confirm('Permanently delete "' + entityName + '"? This cannot be undone.')) return;
-      var token = getAuthToken();
-      try {
+            try {
         var res = await fetch(API_BASE + '/api/admin/gcr/entities/' + entityId, {
           method: 'DELETE',
-          headers: { 'Authorization': 'Bearer ' + token }
+          headers: { }
         });
         if (!res.ok) throw new Error('Failed');
         _allEntities = _allEntities.filter(function(e){ return e.id !== entityId; });
@@ -5300,8 +5204,7 @@
       document.getElementById('entEditorModal').style.display = 'block';
       document.getElementById('ent-editor-title').textContent = 'Loading…';
       switchEntTab('info');
-      var token = getAuthToken();
-      try {
+            try {
         var ent = _allEntities.find(function(e){ return e.id === entityId; });
         if (!ent) { toast('Entity not found', 'error'); return; }
         var res = await fetch(API_BASE + '/api/gcr/entity/' + ent.slug);
@@ -5354,8 +5257,7 @@
 
     async function saveEntInfo() {
       if (!_currentEntityId) return;
-      var token = getAuthToken();
-      var payload = {
+            var payload = {
         name: document.getElementById('ent-name').value,
         slug: document.getElementById('ent-slug').value,
         subtitle: document.getElementById('ent-subtitle').value,
@@ -5377,7 +5279,7 @@
         sort_order: document.getElementById('ent-sponsored').checked ? 0 : 999,
       };
       try {
-        var res = await fetch(API_BASE + '/api/admin/gcr/entities/' + _currentEntityId, { method: 'PUT', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ entity: payload }) });
+        var res = await fetch(API_BASE + '/api/admin/gcr/entities/' + _currentEntityId, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ entity: payload }) });
         if (!res.ok) throw new Error((await res.json()).error || 'Save failed');
         document.getElementById('ent-editor-title').textContent = payload.name;
         toast('Entity saved!', 'success');
@@ -5403,8 +5305,7 @@
     }
 
     async function createNewEntity() {
-      var token = getAuthToken();
-      var entity = {
+            var entity = {
         name: document.getElementById('ent-name').value,
         slug: document.getElementById('ent-slug').value,
         subtitle: document.getElementById('ent-subtitle').value,
@@ -5417,7 +5318,7 @@
       };
       if (!entity.name || !entity.slug) { toast('Name and slug are required', 'error'); return; }
       try {
-        var res = await fetch(API_BASE + '/api/admin/gcr/entities', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ entity }) });
+        var res = await fetch(API_BASE + '/api/admin/gcr/entities', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ entity }) });
         var result = await res.json();
         if (result.error) { toast(result.error, 'error'); return; }
         _currentEntityId = result.id;
@@ -5511,14 +5412,13 @@
     }
 
     async function toggleQuickTag(entityId, tag, cat, btn) {
-      var token = getAuthToken();
-      var ent = _allEntities.find(function(e){ return e.id === entityId; });
+            var ent = _allEntities.find(function(e){ return e.id === entityId; });
       if (!ent) return;
       var existingTag = (ent._tags || []).find(function(t){ return (t.tag||'').toLowerCase() === tag; });
 
       if (existingTag) {
         // Remove tag
-        await fetch(API_BASE + '/api/admin/gcr/entities/' + entityId + '/tags/' + existingTag.id, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+        await fetch(API_BASE + '/api/admin/gcr/entities/' + entityId + '/tags/' + existingTag.id, { method: 'DELETE', headers: { } });
         ent._tags = (ent._tags || []).filter(function(t){ return t.id !== existingTag.id; });
         btn.style.background = 'transparent';
         btn.style.color = 'var(--text)';
@@ -5526,7 +5426,7 @@
       } else {
         // Add tag
         try {
-          var res = await fetch(API_BASE + '/api/admin/gcr/entities/' + entityId + '/tags', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ tag: tag, tag_category: cat||null }) });
+          var res = await fetch(API_BASE + '/api/admin/gcr/entities/' + entityId + '/tags', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tag: tag, tag_category: cat||null }) });
           var result = await res.json();
           if (!ent._tags) ent._tags = [];
           ent._tags.push(result.tag || { tag: tag, tag_category: cat });
@@ -5548,10 +5448,9 @@
       var input = document.getElementById('qt-custom');
       var tag = (input || {}).value.trim().toLowerCase().replace(/\s+/g, '_');
       if (!tag) return;
-      var token = getAuthToken();
-      var ent = _allEntities.find(function(e){ return e.id === entityId; });
+            var ent = _allEntities.find(function(e){ return e.id === entityId; });
       try {
-        var res = await fetch(API_BASE + '/api/admin/gcr/entities/' + entityId + '/tags', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ tag: tag }) });
+        var res = await fetch(API_BASE + '/api/admin/gcr/entities/' + entityId + '/tags', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tag: tag }) });
         var result = await res.json();
         if (!ent._tags) ent._tags = [];
         ent._tags.push(result.tag || { tag: tag });
@@ -5569,9 +5468,8 @@
       var tag = document.getElementById('ent-tag-input').value.trim();
       var cat = document.getElementById('ent-tag-category').value;
       if (!tag) return;
-      var token = getAuthToken();
-      try {
-        var res = await fetch(API_BASE + '/api/admin/gcr/entities/' + _currentEntityId + '/tags', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ tag, tag_category: cat||null }) });
+            try {
+        var res = await fetch(API_BASE + '/api/admin/gcr/entities/' + _currentEntityId + '/tags', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tag, tag_category: cat||null }) });
         var result = await res.json();
         if (result.error) { toast(result.error, 'error'); return; }
         _currentEntityTags.push(result.tag);
@@ -5582,8 +5480,7 @@
 
     async function removeEntTag(tagId) {
       if (!_currentEntityId) return;
-      var token = getAuthToken();
-      await fetch(API_BASE + '/api/admin/gcr/entities/' + _currentEntityId + '/tags/' + tagId, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+            await fetch(API_BASE + '/api/admin/gcr/entities/' + _currentEntityId + '/tags/' + tagId, { method: 'DELETE', headers: { } });
       _currentEntityTags = _currentEntityTags.filter(function(t){ return t.id !== tagId; });
       renderEntTags();
     }
@@ -5602,9 +5499,8 @@
       if (!_currentEntityId) return;
       var label = document.getElementById('ent-feature-input').value.trim();
       if (!label) return;
-      var token = getAuthToken();
-      try {
-        var res = await fetch(API_BASE + '/api/admin/gcr/entities/' + _currentEntityId + '/features', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ label, sort_order: _currentEntityFeatures.length }) });
+            try {
+        var res = await fetch(API_BASE + '/api/admin/gcr/entities/' + _currentEntityId + '/features', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ label, sort_order: _currentEntityFeatures.length }) });
         var result = await res.json();
         if (result.error) { toast(result.error, 'error'); return; }
         _currentEntityFeatures.push(result.feature);
@@ -5615,8 +5511,7 @@
 
     async function removeEntFeature(fid) {
       if (!_currentEntityId) return;
-      var token = getAuthToken();
-      await fetch(API_BASE + '/api/admin/gcr/entities/' + _currentEntityId + '/features/' + fid, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+            await fetch(API_BASE + '/api/admin/gcr/entities/' + _currentEntityId + '/features/' + fid, { method: 'DELETE', headers: { } });
       _currentEntityFeatures = _currentEntityFeatures.filter(function(f){ return f.id !== fid; });
       renderEntFeatures();
     }
@@ -5635,9 +5530,8 @@
       if (!_currentEntityId) return;
       var label = document.getElementById('ent-pf-input').value.trim();
       if (!label) return;
-      var token = getAuthToken();
-      try {
-        var res = await fetch(API_BASE + '/api/admin/gcr/entities/' + _currentEntityId + '/perfect-for', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ label, sort_order: _currentEntityPF.length }) });
+            try {
+        var res = await fetch(API_BASE + '/api/admin/gcr/entities/' + _currentEntityId + '/perfect-for', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ label, sort_order: _currentEntityPF.length }) });
         var result = await res.json();
         if (result.error) { toast(result.error, 'error'); return; }
         _currentEntityPF.push(result.item);
@@ -5648,8 +5542,7 @@
 
     async function removeEntPF(pid) {
       if (!_currentEntityId) return;
-      var token = getAuthToken();
-      await fetch(API_BASE + '/api/admin/gcr/entities/' + _currentEntityId + '/perfect-for/' + pid, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+            await fetch(API_BASE + '/api/admin/gcr/entities/' + _currentEntityId + '/perfect-for/' + pid, { method: 'DELETE', headers: { } });
       _currentEntityPF = _currentEntityPF.filter(function(p){ return p.id !== pid; });
       renderEntPF();
     }
@@ -5698,13 +5591,12 @@
     }
 
     async function saveNewSection() {
-      var token = getAuthToken();
-      var key = document.getElementById('sec-new-key').value.trim();
+            var key = document.getElementById('sec-new-key').value.trim();
       var label = document.getElementById('sec-new-label').value.trim();
       var type = document.getElementById('sec-new-type').value;
       if (!key || !label) { toast('Key and label are required', 'error'); return; }
       try {
-        var res = await fetch(API_BASE + '/api/admin/gcr/entities/' + _currentEntityId + '/sections', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ section_key: key, section_label: label, section_type: type, sort_order: _currentEntitySections.length }) });
+        var res = await fetch(API_BASE + '/api/admin/gcr/entities/' + _currentEntityId + '/sections', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ section_key: key, section_label: label, section_type: type, sort_order: _currentEntitySections.length }) });
         var result = await res.json();
         if (result.error) { toast(result.error, 'error'); return; }
         _currentEntitySections.push(result.section);
@@ -5832,8 +5724,7 @@
 
     async function deleteEntSection(sectionId) {
       if (!confirm('Delete this section and all its content?')) return;
-      var token = getAuthToken();
-      await fetch(API_BASE + '/api/admin/gcr/entities/' + _currentEntityId + '/sections/' + sectionId, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+            await fetch(API_BASE + '/api/admin/gcr/entities/' + _currentEntityId + '/sections/' + sectionId, { method: 'DELETE', headers: { } });
       _currentEntitySections = _currentEntitySections.filter(function(s){ return s.id !== sectionId; });
       renderEntSections();
       toast('Section deleted', 'success');
@@ -5850,8 +5741,7 @@
       _secEditType = sectionType;
       document.getElementById('sec-content-title').textContent = sectionLabel;
       document.getElementById('secContentModal').style.display = 'block';
-      var token = getAuthToken();
-      var body = document.getElementById('sec-content-body');
+            var body = document.getElementById('sec-content-body');
       body.innerHTML = '<div style="color:var(--text-muted);font-size:13px;">Loading...</div>';
 
       try {
@@ -5868,13 +5758,13 @@
           if (section && section.content) document.getElementById('sec-rt-text').value = section.content.body_text || '';
 
         } else if (sectionType === 'bullets') {
-          var bulletsRes = await fetch(API_BASE + '/api/admin/gcr/sections/' + sectionId + '/bullets', { headers: { 'Authorization': 'Bearer ' + token } });
+          var bulletsRes = await fetch(API_BASE + '/api/admin/gcr/sections/' + sectionId + '/bullets' );
           var bd = await bulletsRes.json();
           _secEditGroups = bd.bullets || [];
           renderSecBullets();
 
         } else if (sectionType === 'grouped_items') {
-          var grpRes = await fetch(API_BASE + '/api/admin/gcr/sections/' + sectionId + '/groups', { headers: { 'Authorization': 'Bearer ' + token } });
+          var grpRes = await fetch(API_BASE + '/api/admin/gcr/sections/' + sectionId + '/groups' );
           var gd = await grpRes.json();
           _secEditGroups = gd.groups || [];
           renderSecGroups();
@@ -5906,7 +5796,7 @@
           body.innerHTML = hoursHtml;
 
         } else if (sectionType === 'gallery') {
-          var photosRes = await fetch(API_BASE + '/api/admin/gcr/sections/' + sectionId + '/photos', { headers: { 'Authorization': 'Bearer ' + token } });
+          var photosRes = await fetch(API_BASE + '/api/admin/gcr/sections/' + sectionId + '/photos' );
           var pd = await photosRes.json();
           renderSecPhotos(pd.photos || []);
 
@@ -5918,10 +5808,9 @@
 
     // Rich text save
     async function saveSecRichText() {
-      var token = getAuthToken();
-      var text = document.getElementById('sec-rt-text').value;
+            var text = document.getElementById('sec-rt-text').value;
       try {
-        var res = await fetch(API_BASE + '/api/admin/gcr/sections/' + _secEditId + '/rich-text', { method: 'PUT', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ body_text: text }) });
+        var res = await fetch(API_BASE + '/api/admin/gcr/sections/' + _secEditId + '/rich-text', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ body_text: text }) });
         if (!res.ok) throw new Error('Save failed');
         toast('Saved!', 'success');
         // Update local cache
@@ -5950,11 +5839,10 @@
     }
 
     async function addSecBullet() {
-      var token = getAuthToken();
-      var text = document.getElementById('sec-bullet-new').value.trim();
+            var text = document.getElementById('sec-bullet-new').value.trim();
       if (!text) return;
       try {
-        var res = await fetch(API_BASE + '/api/admin/gcr/sections/' + _secEditId + '/bullets', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ bullet_text: text, sort_order: _secEditGroups.length }) });
+        var res = await fetch(API_BASE + '/api/admin/gcr/sections/' + _secEditId + '/bullets', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bullet_text: text, sort_order: _secEditGroups.length }) });
         var result = await res.json();
         if (result.error) { toast(result.error, 'error'); return; }
         _secEditGroups.push(result.bullet);
@@ -5964,15 +5852,13 @@
     }
 
     async function saveSecBullet(idx) {
-      var token = getAuthToken();
-      var b = _secEditGroups[idx];
-      await fetch(API_BASE + '/api/admin/gcr/sections/' + _secEditId + '/bullets/' + b.id, { method: 'PUT', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ bullet_text: b.bullet_text }) });
+            var b = _secEditGroups[idx];
+      await fetch(API_BASE + '/api/admin/gcr/sections/' + _secEditId + '/bullets/' + b.id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bullet_text: b.bullet_text }) });
       toast('Saved', 'success');
     }
 
     async function deleteSecBullet(id, idx) {
-      var token = getAuthToken();
-      await fetch(API_BASE + '/api/admin/gcr/sections/' + _secEditId + '/bullets/' + id, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+            await fetch(API_BASE + '/api/admin/gcr/sections/' + _secEditId + '/bullets/' + id, { method: 'DELETE', headers: { } });
       _secEditGroups.splice(idx, 1);
       renderSecBullets();
     }
@@ -6007,8 +5893,7 @@
     }
 
     async function addSecGroup() {
-      var token = getAuthToken();
-      var res = await fetch(API_BASE + '/api/admin/gcr/sections/' + _secEditId + '/groups', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ title: 'New Group', sort_order: _secEditGroups.length }) });
+            var res = await fetch(API_BASE + '/api/admin/gcr/sections/' + _secEditId + '/groups', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: 'New Group', sort_order: _secEditGroups.length }) });
       var result = await res.json();
       if (result.error) { toast(result.error, 'error'); return; }
       _secEditGroups.push({ ...result.group, items: [] });
@@ -6016,24 +5901,21 @@
     }
 
     async function saveSecGroup(gi) {
-      var token = getAuthToken();
-      var g = _secEditGroups[gi];
-      await fetch(API_BASE + '/api/admin/gcr/sections/' + _secEditId + '/groups/' + g.id, { method: 'PUT', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ title: g.title, subtitle: g.subtitle }) });
+            var g = _secEditGroups[gi];
+      await fetch(API_BASE + '/api/admin/gcr/sections/' + _secEditId + '/groups/' + g.id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: g.title, subtitle: g.subtitle }) });
       toast('Group saved', 'success');
     }
 
     async function deleteSecGroup(id, gi) {
       if (!confirm('Delete this group and all its items?')) return;
-      var token = getAuthToken();
-      await fetch(API_BASE + '/api/admin/gcr/sections/' + _secEditId + '/groups/' + id, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+            await fetch(API_BASE + '/api/admin/gcr/sections/' + _secEditId + '/groups/' + id, { method: 'DELETE', headers: { } });
       _secEditGroups.splice(gi, 1);
       renderSecGroups();
     }
 
     async function addSecItem(groupId, gi) {
-      var token = getAuthToken();
-      var payload = { group_id: groupId, item_name: 'New Item', item_type: 'menu_item', sort_order: (_secEditGroups[gi].items||[]).length };
-      var res = await fetch(API_BASE + '/api/admin/gcr/sections/' + _secEditId + '/items', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            var payload = { group_id: groupId, item_name: 'New Item', item_type: 'menu_item', sort_order: (_secEditGroups[gi].items||[]).length };
+      var res = await fetch(API_BASE + '/api/admin/gcr/sections/' + _secEditId + '/items', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
       var result = await res.json();
       if (result.error) { toast(result.error, 'error'); return; }
       if (!_secEditGroups[gi].items) _secEditGroups[gi].items = [];
@@ -6042,25 +5924,22 @@
     }
 
     async function saveSecItem(gi, ii) {
-      var token = getAuthToken();
-      var item = _secEditGroups[gi].items[ii];
-      await fetch(API_BASE + '/api/admin/gcr/sections/' + _secEditId + '/items/' + item.id, { method: 'PUT', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ item_name: item.item_name, item_description: item.item_description, price_text: item.price_text, price_numeric: item.price_numeric }) });
+            var item = _secEditGroups[gi].items[ii];
+      await fetch(API_BASE + '/api/admin/gcr/sections/' + _secEditId + '/items/' + item.id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ item_name: item.item_name, item_description: item.item_description, price_text: item.price_text, price_numeric: item.price_numeric }) });
       toast('Item saved', 'success');
     }
 
     async function deleteSecItem(id, gi, ii) {
-      var token = getAuthToken();
-      await fetch(API_BASE + '/api/admin/gcr/sections/' + _secEditId + '/items/' + id, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+            await fetch(API_BASE + '/api/admin/gcr/sections/' + _secEditId + '/items/' + id, { method: 'DELETE', headers: { } });
       _secEditGroups[gi].items.splice(ii, 1);
       renderSecGroups();
     }
 
     // Location save
     async function saveSecLocation() {
-      var token = getAuthToken();
-      var payload = { address_line_1: document.getElementById('loc-addr').value, city: document.getElementById('loc-city').value, state: document.getElementById('loc-state').value, zip: document.getElementById('loc-zip').value, phone: document.getElementById('loc-phone').value, directions_url: document.getElementById('loc-dir').value, note_text: document.getElementById('loc-note').value };
+            var payload = { address_line_1: document.getElementById('loc-addr').value, city: document.getElementById('loc-city').value, state: document.getElementById('loc-state').value, zip: document.getElementById('loc-zip').value, phone: document.getElementById('loc-phone').value, directions_url: document.getElementById('loc-dir').value, note_text: document.getElementById('loc-note').value };
       try {
-        var res = await fetch(API_BASE + '/api/admin/gcr/sections/' + _secEditId + '/location', { method: 'PUT', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        var res = await fetch(API_BASE + '/api/admin/gcr/sections/' + _secEditId + '/location', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
         if (!res.ok) throw new Error('Save failed');
         toast('Location saved!', 'success');
       } catch(err) { toast(err.message, 'error'); }
@@ -6068,8 +5947,7 @@
 
     // Hours save
     async function saveSecHours() {
-      var token = getAuthToken();
-      var days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+            var days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
       var hours = days.map(function(d) {
         var val = (document.getElementById('hr-' + d.toLowerCase())||{}).value || '';
         var closed = val.toLowerCase() === 'closed' || !val;
@@ -6077,7 +5955,7 @@
         return { day_of_week: d, open_time: closed ? null : (parts[0]||'').trim()||null, close_time: closed ? null : (parts[1]||'').trim()||null, is_closed: closed };
       });
       try {
-        var res = await fetch(API_BASE + '/api/admin/gcr/sections/' + _secEditId + '/hours', { method: 'PUT', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ hours }) });
+        var res = await fetch(API_BASE + '/api/admin/gcr/sections/' + _secEditId + '/hours', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hours }) });
         if (!res.ok) throw new Error('Save failed');
         toast('Hours saved!', 'success');
       } catch(err) { toast(err.message, 'error'); }
@@ -6086,8 +5964,7 @@
     // Photos
     function renderSecPhotos(photos) {
       var body = document.getElementById('sec-content-body');
-      var token = getAuthToken();
-      body.innerHTML = '<div style="display:flex;gap:8px;margin-bottom:16px;">' +
+            body.innerHTML = '<div style="display:flex;gap:8px;margin-bottom:16px;">' +
         '<input id="sec-photo-url" type="text" placeholder="Image URL..." style="flex:1;padding:9px 12px;background:var(--bg);border:1px solid var(--card-border);border-radius:8px;color:var(--text);font-size:14px;">' +
         '<input id="sec-photo-caption" type="text" placeholder="Caption..." style="width:200px;padding:9px 12px;background:var(--bg);border:1px solid var(--card-border);border-radius:8px;color:var(--text);font-size:14px;">' +
         '<button onclick="addSecPhoto()" class="btn btn-primary">Add</button>' +
@@ -6104,12 +5981,11 @@
     }
 
     async function addSecPhoto() {
-      var token = getAuthToken();
-      var url = document.getElementById('sec-photo-url').value.trim();
+            var url = document.getElementById('sec-photo-url').value.trim();
       var cap = document.getElementById('sec-photo-caption').value.trim();
       if (!url) return;
       try {
-        var res = await fetch(API_BASE + '/api/admin/gcr/sections/' + _secEditId + '/photos', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ image_url: url, caption: cap }) });
+        var res = await fetch(API_BASE + '/api/admin/gcr/sections/' + _secEditId + '/photos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image_url: url, caption: cap }) });
         var result = await res.json();
         if (result.error) { toast(result.error, 'error'); return; }
         document.getElementById('sec-photo-url').value = '';
@@ -6124,8 +6000,7 @@
     }
 
     async function deleteSecPhoto(id, el) {
-      var token = getAuthToken();
-      await fetch(API_BASE + '/api/admin/gcr/sections/' + _secEditId + '/photos/' + id, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+            await fetch(API_BASE + '/api/admin/gcr/sections/' + _secEditId + '/photos/' + id, { method: 'DELETE', headers: { } });
       if (el) el.remove();
       toast('Deleted', 'success');
     }
@@ -6173,12 +6048,11 @@
       }).filter(function(r){ return Object.values(r).some(function(v){ return v; }); });
 
       if (!rows.length) { toast('No data rows found in CSV', 'error'); return; }
-      var token = getAuthToken();
-
+      
       if (type === 'section_based') {
         var res = await fetch(API_BASE + '/api/admin/gcr/import-section-based', {
           method: 'POST',
-          headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(rows)
         });
         var r = await res.json();
@@ -6203,7 +6077,7 @@
           try {
             var res = await fetch(API_BASE + '/api/admin/gcr/entities', {
               method: 'POST',
-              headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+              headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ entity: { name: r.name, slug: r.slug, entity_subtype: r.entity_subtype, subtitle: r.subtitle, phone: r.phone, address_line_1: r.address_line_1, city: r.city, state: r.state, zip: r.zip, website_url: r.website_url, directions_url: r.directions_url, hero_image_url: r.hero_image_url } })
             });
             if (!res.ok) throw new Error(await res.text());
@@ -6238,14 +6112,14 @@
 
             // Get or create section
             var secCreateRes = await fetch(API_BASE + '/api/admin/gcr/entities/' + entity.id + '/sections', {
-              method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ section_key: entry.section_key, section_label: entry.section_key.replace(/_/g,' ').replace(/\b\w/g,function(c){return c.toUpperCase();}), section_type: 'grouped_items', sort_order: 99 })
             });
             var secCreateData = await secCreateRes.json();
             var sectionId = secCreateData.section?.id;
             if (!sectionId) {
               // Already exists — fetch it
-              var secListRes = await fetch(API_BASE + '/api/admin/gcr/entities/' + entity.id + '/sections', { headers: { 'Authorization': 'Bearer ' + token } });
+              var secListRes = await fetch(API_BASE + '/api/admin/gcr/entities/' + entity.id + '/sections' );
               var secListData = await secListRes.json();
               var existSec = (secListData.sections||[]).find(function(s){ return s.section_key === entry.section_key; });
               if (!existSec) { errors++; continue; }
@@ -6253,7 +6127,7 @@
             }
 
             // Fetch existing items in this section to prevent duplicates
-            var existItemsRes = await fetch(API_BASE + '/api/admin/gcr/sections/' + sectionId + '/groups', { headers: { 'Authorization': 'Bearer ' + token } });
+            var existItemsRes = await fetch(API_BASE + '/api/admin/gcr/sections/' + sectionId + '/groups' );
             var existItemsData = await existItemsRes.json();
             var existingNames = new Set();
             (existItemsData.groups||[]).forEach(function(g) {
@@ -6265,7 +6139,7 @@
               var items = entry.groups[gTitle];
               // Get or create group
               var grpRes = await fetch(API_BASE + '/api/admin/gcr/sections/' + sectionId + '/groups', {
-                method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ title: gTitle === 'default' ? '' : gTitle, sort_order: 0 })
               });
               var grpId = (await grpRes.json()).group?.id;
@@ -6280,7 +6154,7 @@
                 var nameKey = (item.item_name||'').toLowerCase().trim();
                 if (existingNames.has(nameKey)) { skipped++; continue; } // duplicate — skip
                 await fetch(API_BASE + '/api/admin/gcr/sections/' + sectionId + '/items', {
-                  method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+                  method: 'POST', headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({ group_id: grpId||null, item_name: item.item_name, item_description: item.item_description||null, price_text: item.price_text||null, price_numeric: parseFloat(item.price_numeric)||null, item_type: item.item_type||'menu_item', sort_order: ii })
                 });
                 existingNames.add(nameKey); // prevent dupes within same upload
@@ -6310,7 +6184,7 @@
           // Send all rows at once so Grok AI can normalize the full batch
           var res = await fetch(API_BASE + endpoint, {
             method: 'POST',
-            headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(rows)
           });
           var r = await res.json();
@@ -6338,7 +6212,7 @@
             var finalRows = r.preview || rows;
             var res2 = await fetch(API_BASE + endpoint + '?skip_ai=1', {
               method: 'POST',
-              headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+              headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(finalRows)
             });
             r = await res2.json();
@@ -6386,8 +6260,7 @@
         });
 
         // Load all entities to match by name
-        var token = getAuthToken();
-        var entRes = await fetch(API_BASE + '/api/gcr/entities', { headers: { 'Authorization': 'Bearer ' + token } });
+                var entRes = await fetch(API_BASE + '/api/gcr/entities' );
         var entData = await entRes.json();
         _gcrEntityCache = entData.entities || [];
 
@@ -6424,13 +6297,13 @@
       if (_gcrEntitySectionCache[entityId]) return _gcrEntitySectionCache[entityId];
       // Try creating — if exists, fetch it
       var secRes = await fetch(API_BASE + '/api/admin/gcr/entities/' + entityId + '/sections', {
-        method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ section_key: 'events', section_label: 'Events', section_type: 'cards', sort_order: 50 })
       });
       var secData = await secRes.json();
       if (secData.section?.id) { _gcrEntitySectionCache[entityId] = secData.section.id; return secData.section.id; }
       // Already exists — fetch
-      var listRes = await fetch(API_BASE + '/api/admin/gcr/entities/' + entityId + '/sections', { headers: { 'Authorization': 'Bearer ' + token } });
+      var listRes = await fetch(API_BASE + '/api/admin/gcr/entities/' + entityId + '/sections' );
       var listData = await listRes.json();
       var sec = (listData.sections||[]).find(function(s){ return s.section_key === 'events'; });
       if (sec) { _gcrEntitySectionCache[entityId] = sec.id; return sec.id; }
@@ -6439,8 +6312,7 @@
 
     async function uploadBulkEvents() {
       if (_bulkEventsMode !== 'gcr' || !_bulkGCREvents.length) return;
-      var token = getAuthToken();
-      var success = 0, errors = 0, skipped = 0; // skipped = unmatched business OR duplicate title
+            var success = 0, errors = 0, skipped = 0; // skipped = unmatched business OR duplicate title
       _gcrEntitySectionCache = {};
 
       for (var i = 0; i < _bulkGCREvents.length; i++) {
@@ -6450,12 +6322,12 @@
           var sectionId = await getOrCreateEventsSection(e._entityId, token);
           if (!sectionId) { errors++; continue; }
           // Check for duplicate event title in this section
-          var existCardsRes = await fetch(API_BASE + '/api/admin/gcr/sections/' + sectionId + '/cards', { headers: { 'Authorization': 'Bearer ' + token } });
+          var existCardsRes = await fetch(API_BASE + '/api/admin/gcr/sections/' + sectionId + '/cards' );
           var existCardsData = await existCardsRes.json();
           var existTitles = new Set((existCardsData.cards||[]).map(function(c){ return (c.title||'').toLowerCase().trim(); }));
           if (existTitles.has((e.event_name||'').toLowerCase().trim())) { skipped++; continue; }
           await fetch(API_BASE + '/api/admin/gcr/sections/' + sectionId + '/cards', {
-            method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ title: e.event_name, subtitle: e.subtitle, description: e.description, badge_text: e.badge_text, price_text: e.price_text||null, image_url: e.image_url||null, link_url: e.link_url||null, sort_order: i })
           });
           success++;
@@ -6478,12 +6350,11 @@
     // ── GCR Reviews ─────────────────────────────────────────
     var _gcrReviews = [];
     async function loadGCRReviews() {
-      var token = getAuthToken();
-      var filter = (document.getElementById('gcr-review-filter') || {}).value || 'all';
+            var filter = (document.getElementById('gcr-review-filter') || {}).value || 'all';
       try {
         var url = API_BASE + '/api/admin/gcr/reviews';
         if (filter !== 'all') url += '?status=' + filter;
-        var res = await fetch(url, { headers: { 'Authorization': 'Bearer ' + token } });
+        var res = await fetch(url );
         var data = await res.json();
         _gcrReviews = data.reviews || [];
       } catch(e) { _gcrReviews = []; }
@@ -6523,8 +6394,7 @@
     }
 
     async function updateGCRReviewStatus(reviewId, status) {
-      var token = getAuthToken();
-      await fetch(API_BASE + '/api/admin/gcr/reviews/' + reviewId, { method: 'PUT', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ status: status }) });
+            await fetch(API_BASE + '/api/admin/gcr/reviews/' + reviewId, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: status }) });
       var r = _gcrReviews.find(function(x){ return x.id === reviewId; });
       if (r) r.status = status;
       renderGCRReviews();
@@ -6534,9 +6404,8 @@
     // ── GCR Customers ───────────────────────────────────────
     var _gcrCustomers = [];
     async function loadGCRCustomers() {
-      var token = getAuthToken();
-      try {
-        var res = await fetch(API_BASE + '/api/admin/gcr/customers', { headers: { 'Authorization': 'Bearer ' + token } });
+            try {
+        var res = await fetch(API_BASE + '/api/admin/gcr/customers' );
         var data = await res.json();
         _gcrCustomers = data.customers || [];
       } catch(e) { _gcrCustomers = []; }
@@ -6581,9 +6450,8 @@
 
     // ── GCR Analytics ────────────────────────────────────────
     async function loadGCRAnalytics() {
-      var token = getAuthToken();
-      try {
-        var res = await fetch(API_BASE + '/api/admin/gcr/analytics', { headers: { 'Authorization': 'Bearer ' + token } });
+            try {
+        var res = await fetch(API_BASE + '/api/admin/gcr/analytics' );
         var data = await res.json();
         var el = function(id){ return document.getElementById(id); };
         if (el('ga-today-visitors')) el('ga-today-visitors').textContent = data.today_visitors || 0;
@@ -6621,9 +6489,8 @@
     async function loadGCRMessaging(entityId) {
       if (!entityId) return;
       _gcrMessagingEntityId = entityId;
-      var token = getAuthToken();
-      try {
-        var res = await fetch(API_BASE + '/api/admin/gcr/messaging/' + entityId, { headers: { 'Authorization': 'Bearer ' + token } });
+            try {
+        var res = await fetch(API_BASE + '/api/admin/gcr/messaging/' + entityId );
         var data = await res.json();
         var s = data.settings || {};
         var el = function(id){ return document.getElementById(id); };
@@ -6638,8 +6505,7 @@
 
     async function saveGCRMessaging() {
       if (!_gcrMessagingEntityId) { toast('Select an entity to configure messaging', 'error'); return; }
-      var token = getAuthToken();
-      var el = function(id){ return document.getElementById(id); };
+            var el = function(id){ return document.getElementById(id); };
       var payload = {
         owner_phone: (el('gm-owner-phone') || {}).value || '',
         notification_email: (el('gm-notif-email') || {}).value || '',
@@ -6649,7 +6515,7 @@
         notify_on_review: (el('gm-notify-review') || {}).checked !== false,
       };
       try {
-        var res = await fetch(API_BASE + '/api/admin/gcr/messaging/' + _gcrMessagingEntityId, { method: 'PUT', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        var res = await fetch(API_BASE + '/api/admin/gcr/messaging/' + _gcrMessagingEntityId, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
         if (!res.ok) throw new Error();
         toast('Messaging settings saved!', 'success');
       } catch(e) { toast('Save failed — check if gcr_messaging_settings table exists', 'error'); }
@@ -6658,9 +6524,8 @@
     // ── GCR Coupons ─────────────────────────────────────────
     var _gcrCoupons = [];
     async function loadGCRCoupons() {
-      var token = getAuthToken();
-      try {
-        var res = await fetch(API_BASE + '/api/admin/gcr/coupons', { headers: { 'Authorization': 'Bearer ' + token } });
+            try {
+        var res = await fetch(API_BASE + '/api/admin/gcr/coupons' );
         var data = await res.json();
         _gcrCoupons = data.coupons || [];
       } catch(e) { _gcrCoupons = []; }
@@ -6697,8 +6562,7 @@
 
     async function deleteGCRCoupon(id) {
       if (!confirm('Delete this coupon?')) return;
-      var token = getAuthToken();
-      await fetch(API_BASE + '/api/admin/gcr/coupons/' + id, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+            await fetch(API_BASE + '/api/admin/gcr/coupons/' + id, { method: 'DELETE', headers: { } });
       _gcrCoupons = _gcrCoupons.filter(function(c){ return c.id !== id; });
       renderGCRCoupons();
       toast('Coupon deleted', 'success');
@@ -6732,12 +6596,11 @@
       var expires = (document.getElementById('cp-expires') || {}).value;
       var desc = (document.getElementById('cp-desc') || {}).value || '';
       if (!code || !amount) { toast('Code and amount are required', 'error'); return; }
-      var token = getAuthToken();
-      var payload = { code: code.toUpperCase(), type, amount, description: desc };
+            var payload = { code: code.toUpperCase(), type, amount, description: desc };
       if (maxUses) payload.max_uses = parseInt(maxUses);
       if (expires) payload.expires_at = expires + 'T23:59:59Z';
       try {
-        var res = await fetch(API_BASE + '/api/admin/gcr/coupons', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        var res = await fetch(API_BASE + '/api/admin/gcr/coupons', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
         if (!res.ok) throw new Error();
         document.getElementById('couponModal')?.remove();
         toast('Coupon created!', 'success');
@@ -6817,8 +6680,7 @@
 
     async function _doAISaveExecute() {
       var d = _aoResult;
-      var token = getAuthToken();
-      document.getElementById('ao-step2').style.display = 'none';
+            document.getElementById('ao-step2').style.display = 'none';
       document.getElementById('ao-loading').style.display = '';
       document.getElementById('ao-loading').querySelector('div:nth-child(2)').textContent = _aoMergeEntityId ? 'Merging data into existing entity...' : 'Saving to GCR Entity Database...';
 
@@ -6830,7 +6692,7 @@
           // Use the new ai-scrape-approve endpoint — handles all tables in one shot
           var approveRes = await fetch(API_BASE + '/api/admin/ai-scrape-approve', {
             method: 'POST',
-            headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ structured: d })
           });
           var approveData = await approveRes.json();
@@ -6863,13 +6725,13 @@
             if (!cur[k] || cur[k] === '') mergeFields[k] = updateFields[k];
           }
           if (Object.keys(mergeFields).length) {
-            await fetch(API_BASE + '/api/admin/gcr/entities/' + entityId, { method: 'PUT', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ entity: mergeFields }) });
+            await fetch(API_BASE + '/api/admin/gcr/entities/' + entityId, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ entity: mergeFields }) });
           }
           // Add new features (skip existing)
           var existingFeatures = (curData.features||[]).map(function(f){ return f.label.toLowerCase(); });
           var newFeatures = (d.features||[]).filter(function(f){ return !existingFeatures.includes(f.toLowerCase()); });
           for (var fi=0; fi<newFeatures.length; fi++) {
-            await fetch(API_BASE + '/api/admin/gcr/entities/' + entityId + '/features', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ label: newFeatures[fi], sort_order: existingFeatures.length + fi }) });
+            await fetch(API_BASE + '/api/admin/gcr/entities/' + entityId + '/features', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ label: newFeatures[fi], sort_order: existingFeatures.length + fi }) });
           }
         }
 
@@ -6879,7 +6741,7 @@
           // Check if section already exists
           var existing = _existingSections.find(function(s){ return s.section_key === key; });
           if (existing) return existing.id;
-          var r = await fetch(API_BASE + '/api/admin/gcr/entities/' + entityId + '/sections', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ section_key: key, section_label: label, section_type: type, sort_order: order }) });
+          var r = await fetch(API_BASE + '/api/admin/gcr/entities/' + entityId + '/sections', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ section_key: key, section_label: label, section_type: type, sort_order: order }) });
           var rd = await r.json(); return rd.section?.id;
         }
 
@@ -6888,14 +6750,14 @@
         // 2. About section
         if (d.description) {
           var sid = await createSection('about', 'About', 'rich_text', order++);
-          if (sid) await fetch(API_BASE + '/api/admin/gcr/sections/' + sid + '/rich-text', { method: 'PUT', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ body_text: d.description }) });
+          if (sid) await fetch(API_BASE + '/api/admin/gcr/sections/' + sid + '/rich-text', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ body_text: d.description }) });
         }
 
         // 3. Highlights
         if (d.highlights?.length) {
           var sid = await createSection('highlights', 'Highlights', 'bullets', order++);
           if (sid) for (var i=0; i<d.highlights.length; i++) {
-            await fetch(API_BASE + '/api/admin/gcr/sections/' + sid + '/bullets', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ bullet_text: d.highlights[i], sort_order: i }) });
+            await fetch(API_BASE + '/api/admin/gcr/sections/' + sid + '/bullets', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bullet_text: d.highlights[i], sort_order: i }) });
           }
         }
 
@@ -6904,11 +6766,11 @@
           var sid = await createSection('schedules', 'Times & Tickets', 'grouped_items', order++);
           if (sid) for (var i=0; i<d.schedules.length; i++) {
             var sched = d.schedules[i];
-            var grpRes = await fetch(API_BASE + '/api/admin/gcr/sections/' + sid + '/groups', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ title: sched.time||sched.name, subtitle: sched.name, sort_order: i }) });
+            var grpRes = await fetch(API_BASE + '/api/admin/gcr/sections/' + sid + '/groups', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: sched.time||sched.name, subtitle: sched.name, sort_order: i }) });
             var grpId = (await grpRes.json()).group?.id;
             if (grpId && sched.tickets) for (var j=0; j<sched.tickets.length; j++) {
               var t = sched.tickets[j];
-              await fetch(API_BASE + '/api/admin/gcr/sections/' + sid + '/items', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ group_id: grpId, item_name: t.name, price_text: '$'+t.price, price_numeric: parseFloat(t.price)||null, item_type: 'ticket', sort_order: j }) });
+              await fetch(API_BASE + '/api/admin/gcr/sections/' + sid + '/items', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ group_id: grpId, item_name: t.name, price_text: '$'+t.price, price_numeric: parseFloat(t.price)||null, item_type: 'ticket', sort_order: j }) });
             }
           }
         }
@@ -6920,12 +6782,12 @@
           for (var meal in byMeal) {
             var sid = await createSection(meal.toLowerCase().replace(/\s+/g,'-'), meal, 'grouped_items', order++);
             if (sid) {
-              var grpRes = await fetch(API_BASE + '/api/admin/gcr/sections/' + sid + '/groups', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ title: meal, sort_order: 0 }) });
+              var grpRes = await fetch(API_BASE + '/api/admin/gcr/sections/' + sid + '/groups', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: meal, sort_order: 0 }) });
               var grpId = (await grpRes.json()).group?.id;
               var items = byMeal[meal];
               for (var i=0; i<items.length; i++) {
                 var item = items[i];
-                await fetch(API_BASE + '/api/admin/gcr/sections/' + sid + '/items', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ group_id: grpId, item_name: item.name, item_description: item.description, price_text: item.price ? '$'+item.price : null, price_numeric: parseFloat(item.price)||null, item_type: 'menu_item', sort_order: i }) });
+                await fetch(API_BASE + '/api/admin/gcr/sections/' + sid + '/items', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ group_id: grpId, item_name: item.name, item_description: item.description, price_text: item.price ? '$'+item.price : null, price_numeric: parseFloat(item.price)||null, item_type: 'menu_item', sort_order: i }) });
               }
             }
           }
@@ -6936,11 +6798,11 @@
           var hhData = typeof d.happy_hour === 'string' ? { schedule: d.happy_hour, deals: [] } : d.happy_hour;
           var sid = await createSection('happy_hour', 'Happy Hour', 'grouped_items', order++);
           if (sid) {
-            var grpRes = await fetch(API_BASE + '/api/admin/gcr/sections/' + sid + '/groups', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ title: hhData.schedule||'Happy Hour', sort_order: 0 }) });
+            var grpRes = await fetch(API_BASE + '/api/admin/gcr/sections/' + sid + '/groups', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: hhData.schedule||'Happy Hour', sort_order: 0 }) });
             var grpId = (await grpRes.json()).group?.id;
             if (grpId) for (var i=0; i<(hhData.deals||[]).length; i++) {
               var deal = hhData.deals[i];
-              await fetch(API_BASE + '/api/admin/gcr/sections/' + sid + '/items', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ group_id: grpId, item_name: deal.name, item_description: deal.desc, price_text: deal.price, item_type: 'hh_item', sort_order: i }) });
+              await fetch(API_BASE + '/api/admin/gcr/sections/' + sid + '/items', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ group_id: grpId, item_name: deal.name, item_description: deal.desc, price_text: deal.price, item_type: 'hh_item', sort_order: i }) });
             }
           }
         }
@@ -6949,7 +6811,7 @@
         if (d.restrictions?.length) {
           var sid = await createSection('restrictions', 'Guest Info', 'bullets', order++);
           if (sid) for (var i=0; i<d.restrictions.length; i++) {
-            await fetch(API_BASE + '/api/admin/gcr/sections/' + sid + '/bullets', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ bullet_text: d.restrictions[i], sort_order: i }) });
+            await fetch(API_BASE + '/api/admin/gcr/sections/' + sid + '/bullets', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bullet_text: d.restrictions[i], sort_order: i }) });
           }
         }
 
@@ -6958,13 +6820,13 @@
           var sid = await createSection('events', 'Events', 'cards', order++);
           if (sid) for (var i=0; i<d.events.length; i++) {
             var ev = d.events[i];
-            await fetch(API_BASE + '/api/admin/gcr/sections/' + sid + '/cards', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ title: ev.title||ev.name, description: ev.description, badge_text: ev.event_date, sort_order: i }) });
+            await fetch(API_BASE + '/api/admin/gcr/sections/' + sid + '/cards', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: ev.title||ev.name, description: ev.description, badge_text: ev.event_date, sort_order: i }) });
           }
         }
 
         // 9. Location section always last
         var locSid = await createSection('location', 'Location', 'location', 99);
-        if (locSid) await fetch(API_BASE + '/api/admin/gcr/sections/' + locSid + '/location', { method: 'PUT', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ address_line_1: d.address, city: d.city, state: d.state, zip: d.zip, phone: d.phone, website_url: d.website, directions_url: d.social?.google_maps }) });
+        if (locSid) await fetch(API_BASE + '/api/admin/gcr/sections/' + locSid + '/location', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ address_line_1: d.address, city: d.city, state: d.state, zip: d.zip, phone: d.phone, website_url: d.website, directions_url: d.social?.google_maps }) });
 
         document.getElementById('ao-loading').style.display = 'none';
         document.getElementById('ao-saved').style.display = '';
@@ -7034,11 +6896,10 @@
     }
 
     async function loadSiteEditor() {
-      var token = getAuthToken();
-      try {
+            try {
         var [cfgRes, cardsRes] = await Promise.all([
-          fetch(API_BASE + '/api/admin/gcr/site-config', { headers: { 'Authorization': 'Bearer ' + token } }),
-          fetch(API_BASE + '/api/admin/gcr/category-cards', { headers: { 'Authorization': 'Bearer ' + token } }),
+          fetch(API_BASE + '/api/admin/gcr/site-config' ),
+          fetch(API_BASE + '/api/admin/gcr/category-cards' ),
         ]);
         if (cfgRes.ok) {
           var d = await cfgRes.json();
@@ -7105,8 +6966,7 @@
     });
 
     async function saveHeroConfig() {
-      var token = getAuthToken();
-      var value = {
+            var value = {
         eyebrow: document.getElementById('hero-eyebrow').value,
         title: document.getElementById('hero-title').value,
         subtitle: document.getElementById('hero-subtitle').value,
@@ -7114,7 +6974,7 @@
         quick_tags: _siteHeroTags,
       };
       var res = await fetch(API_BASE + '/api/admin/gcr/site-config/hero', {
-        method: 'PUT', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ value })
       });
       res.ok ? toast('Hero section saved!', 'success') : toast('Save failed', 'error');
@@ -7168,8 +7028,7 @@
     }
 
     async function saveCategoryCards() {
-      var token = getAuthToken();
-      var promises = GCR_ALL_PAGES.map(function(p) {
+            var promises = GCR_ALL_PAGES.map(function(p) {
         var payload = {
           label: (document.getElementById('cc-label-' + p.id) || {}).value || '',
           description: (document.getElementById('cc-desc-' + p.id) || {}).value || '',
@@ -7178,7 +7037,7 @@
           color_gradient: (document.getElementById('cc-grad-' + p.id) || {}).value || '',
         };
         return fetch(API_BASE + '/api/admin/gcr/category-cards/' + p.id, {
-          method: 'PUT', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+          method: 'PUT', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
       });
@@ -7190,9 +7049,8 @@
 
     async function loadPageHeaderEditor() {
       var catId = document.getElementById('ph-page-select').value;
-      var token = getAuthToken();
-      try {
-        var res = await fetch(API_BASE + '/api/admin/gcr/category-page-config/' + catId, { headers: { 'Authorization': 'Bearer ' + token } });
+            try {
+        var res = await fetch(API_BASE + '/api/admin/gcr/category-page-config/' + catId );
         if (!res.ok) return;
         var d = await res.json();
         var cfg = d.config || {};
@@ -7217,14 +7075,13 @@
 
     async function savePageHeader() {
       var catId = document.getElementById('ph-page-select').value;
-      var token = getAuthToken();
-      var payload = {
+            var payload = {
         page_title: document.getElementById('ph-title').value,
         page_description: document.getElementById('ph-description').value,
         hero_image_url: document.getElementById('ph-image-url').value,
       };
       var res = await fetch(API_BASE + '/api/admin/gcr/category-page-config/' + catId, {
-        method: 'PUT', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
       res.ok ? toast('Page header saved!', 'success') : toast('Save failed', 'error');
@@ -7236,11 +7093,10 @@
 
     async function loadTop5Editor() {
       var catId = document.getElementById('top5-page-select').value;
-      var token = getAuthToken();
-      var body = document.getElementById('top5-editor-body');
+            var body = document.getElementById('top5-editor-body');
       body.innerHTML = '<div style="color:var(--text-muted);font-size:13px;">Loading...</div>';
       try {
-        var res = await fetch(API_BASE + '/api/admin/gcr/page-assignments/' + catId, { headers: { 'Authorization': 'Bearer ' + token } });
+        var res = await fetch(API_BASE + '/api/admin/gcr/page-assignments/' + catId );
         var d = res.ok ? await res.json() : { assignments: [] };
         _top5Assignments = d.assignments || [];
         renderTop5Editor(catId);
@@ -7272,8 +7128,7 @@
     }
 
     async function saveTop5(catId) {
-      var token = getAuthToken();
-      var orders = _top5Assignments.map(function(a, i) {
+            var orders = _top5Assignments.map(function(a, i) {
         return {
           entity_id: a.entity_id,
           sort_order: parseInt(document.getElementById('top5-pos-' + i).value) || 0,
@@ -7281,7 +7136,7 @@
         };
       });
       var res = await fetch(API_BASE + '/api/admin/gcr/page-assignments/' + catId + '/order', {
-        method: 'PUT', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ orders })
       });
       res.ok ? toast('Featured order saved!', 'success') : toast('Save failed', 'error');
@@ -7294,10 +7149,9 @@
       input.type = 'file'; input.accept = 'image/*';
       input.onchange = async function() {
         var file = input.files[0]; if (!file) return;
-        var token = getAuthToken();
-        var formData = new FormData(); formData.append('file', file);
+                var formData = new FormData(); formData.append('file', file);
         try {
-          var r = await fetch(API_BASE + '/api/admin/gcr/upload-image', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token }, body: formData });
+          var r = await fetch(API_BASE + '/api/admin/gcr/upload-image', { method: 'POST', headers: { }, body: formData });
           var d = await r.json();
           if (!r.ok) { toast(d.error || 'Upload failed', 'error'); return; }
           var el = document.getElementById(targetInputId);
@@ -7315,11 +7169,10 @@
 
     async function loadEntPages() {
       if (!_currentEntityId) return;
-      var token = getAuthToken();
-      var container = document.getElementById('ent-pages-list');
+            var container = document.getElementById('ent-pages-list');
       container.innerHTML = '<div style="color:var(--text-muted);font-size:13px;">Loading...</div>';
       try {
-        var res = await fetch(API_BASE + '/api/admin/gcr/entity-pages/' + _currentEntityId, { headers: { 'Authorization': 'Bearer ' + token } });
+        var res = await fetch(API_BASE + '/api/admin/gcr/entity-pages/' + _currentEntityId );
         var d = res.ok ? await res.json() : { assignments: [] };
         _entPageAssignments = d.assignments || [];
         renderEntPages();
@@ -7354,8 +7207,7 @@
 
     async function saveEntPages() {
       if (!_currentEntityId) return;
-      var token = getAuthToken();
-      var currentIds = new Set(_entPageAssignments.map(function(a) { return a.category_id; }));
+            var currentIds = new Set(_entPageAssignments.map(function(a) { return a.category_id; }));
       var promises = [];
 
       GCR_ALL_PAGES.forEach(function(p) {
@@ -7365,12 +7217,12 @@
 
         if (checked) {
           promises.push(fetch(API_BASE + '/api/admin/gcr/entity-pages/' + _currentEntityId, {
-            method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ category_id: p.id, sort_order: pos, is_featured: featured })
           }));
         } else if (currentIds.has(p.id)) {
           promises.push(fetch(API_BASE + '/api/admin/gcr/entity-pages/' + _currentEntityId + '/' + p.id, {
-            method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token }
+            method: 'DELETE', headers: { }
           }));
         }
       });
@@ -7383,8 +7235,7 @@
     // ── Image upload to GCR sections ──────────────────────────
     // Supports both URL input and file upload (base64 → Supabase storage)
     async function uploadImageToSection(sectionId, caption) {
-      var token = getAuthToken();
-      var url = prompt('Enter image URL (or leave blank to upload a file):');
+            var url = prompt('Enter image URL (or leave blank to upload a file):');
       if (url === null) return;
       if (!url.trim()) {
         // File upload
@@ -7394,17 +7245,17 @@
           var file = input.files[0]; if (!file) return;
           var formData = new FormData(); formData.append('file', file);
           try {
-            var r = await fetch(API_BASE + '/api/admin/gcr/upload-image', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token }, body: formData });
+            var r = await fetch(API_BASE + '/api/admin/gcr/upload-image', { method: 'POST', headers: { }, body: formData });
             var d = await r.json();
             if (!r.ok) { toast(d.error || 'Upload failed', 'error'); return; }
-            await fetch(API_BASE + '/api/admin/gcr/sections/' + sectionId + '/photos', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ image_url: d.url, caption: caption || '' }) });
+            await fetch(API_BASE + '/api/admin/gcr/sections/' + sectionId + '/photos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image_url: d.url, caption: caption || '' }) });
             toast('Photo uploaded!', 'success');
           } catch(e) { toast(e.message, 'error'); }
         };
         input.click();
       } else {
         var cap = caption || prompt('Caption (optional):') || '';
-        await fetch(API_BASE + '/api/admin/gcr/sections/' + sectionId + '/photos', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ image_url: url.trim(), caption: cap }) });
+        await fetch(API_BASE + '/api/admin/gcr/sections/' + sectionId + '/photos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image_url: url.trim(), caption: cap }) });
         toast('Photo added!', 'success');
       }
     }
@@ -7803,7 +7654,7 @@
 
       var r = await fetch(API_BASE + endpoint, {
         method: 'POST',
-        headers: { 'Authorization': 'Bearer ' + getAuthToken(), 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body)
       }).then(function(r){ return r.json(); });
 
@@ -7831,7 +7682,7 @@
       // Update the status badge for the currently selected business (used after generating a link)
       var entityId = document.getElementById('dul-entity-id').value;
       if (!entityId) return;
-      var r = await fetch(API_BASE + '/api/update/status/' + entityId, { headers: { 'Authorization': 'Bearer ' + getAuthToken() } }).then(function(r){ return r.json(); });
+      var r = await fetch(API_BASE + '/api/update/status/' + entityId, { headers: { } }).then(function(r){ return r.json(); });
       var links = r.links || [];
       var submitted = links.some(function(l){ return l.submitted_at; });
       document.getElementById('dul-status-badge').textContent = submitted ? '✅ Submitted' : (links.length ? '⏳ Waiting' : '—');
@@ -7842,7 +7693,7 @@
     async function loadAllTodaysLinks() {
       var el = document.getElementById('dul-todays-links');
       el.innerHTML = '<p style="color:var(--text-muted);font-size:14px;">Loading...</p>';
-      var r = await fetch(API_BASE + '/api/update/today', { headers: { 'Authorization': 'Bearer ' + getAuthToken() } }).catch(function(){ return null; });
+      var r = await fetch(API_BASE + '/api/update/today', { headers: { } }).catch(function(){ return null; });
       if (!r || !r.ok) { el.innerHTML = '<p style="color:var(--text-muted);font-size:14px;">Could not load links.</p>'; return; }
       var d = await r.json();
       var links = d.links || [];
@@ -7967,7 +7818,7 @@
       try {
         var r = await fetch(API_BASE + '/api/update/generate', {
           method: 'POST',
-          headers: { 'Authorization': 'Bearer ' + getAuthToken(), 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ entity_id: entityId, link_type: 'daily' })
         });
 
@@ -8061,14 +7912,13 @@
         'align-self:flex-start;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text-muted);');
 
       try {
-        var token = getAuthToken();
-        var biz = (_bdData && _bdData.business) || {};
+                var biz = (_bdData && _bdData.business) || {};
 
         _grokHistory.push({ role: 'user', content: msg });
 
         var res = await fetch(API_BASE + '/api/admin/gcr/grok-chat', {
           method: 'POST',
-          headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             message: msg,
             history: _grokHistory.slice(-8),
