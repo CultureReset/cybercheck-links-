@@ -188,47 +188,65 @@ async function loadMenu() {
 
     // Build menu HTML
     let html = '';
-    const menuSections = data.menuSections || [];
-    const menuItems = data.menuItems || [];
-    const drinkSections = data.drinkSections || [];
-    const drinkItems = data.drinkItems || [];
 
-    // Food sections
-    if (menuSections.length) {
-      menuSections.forEach(section => {
-        const items = menuItems.filter(i => i.menu_section_id === section.id);
-        if (items.length) {
-          html += `<div class="section">
-            <div class="section-title">${section.section_name || 'Menu'}</div>`;
-          items.forEach(item => {
-            html += `<div class="item">
-              <div class="item-name">${item.item_name || ''}</div>`;
-            if (item.description) html += `<div class="item-desc">${item.description}</div>`;
-            if (item.price_text || item.price) html += `<div class="item-price">${item.price_text || '$' + item.price}</div>`;
-            html += `</div>`;
-          });
-          html += `</div>`;
-        }
-      });
-    }
+    // Try menu.categories first (newer format)
+    const categories = data.menu?.categories || [];
 
-    // Drink sections
-    if (drinkSections.length) {
-      drinkSections.forEach(section => {
-        const items = drinkItems.filter(i => i.drink_section_id === section.id);
-        if (items.length) {
-          html += `<div class="section">
-            <div class="section-title">${section.section_name || 'Drinks'}</div>`;
-          items.forEach(item => {
-            html += `<div class="item">
-              <div class="item-name">${item.item_name || ''}</div>`;
-            if (item.description) html += `<div class="item-desc">${item.description}</div>`;
-            if (item.price_text || item.price) html += `<div class="item-price">${item.price_text || '$' + item.price}</div>`;
-            html += `</div>`;
-          });
+    if (categories.length) {
+      categories.forEach(cat => {
+        html += `<div class="section">
+          <div class="section-title">${cat.name || 'Menu'}</div>`;
+        (cat.items || []).forEach(item => {
+          html += `<div class="item">
+            <div class="item-name">${item.name || ''}</div>`;
+          if (item.description) html += `<div class="item-desc">${item.description}</div>`;
+          if (item.price) html += `<div class="item-price">$${item.price}</div>`;
           html += `</div>`;
-        }
+        });
+        html += `</div>`;
       });
+    } else {
+      // Fallback to older format
+      const menuSections = data.menuSections || [];
+      const menuItems = data.menuItems || [];
+      const drinkSections = data.drinkSections || [];
+      const drinkItems = data.drinkItems || [];
+
+      if (menuSections.length) {
+        menuSections.forEach(section => {
+          const items = menuItems.filter(i => i.menu_section_id === section.id);
+          if (items.length) {
+            html += `<div class="section">
+              <div class="section-title">${section.section_name || 'Menu'}</div>`;
+            items.forEach(item => {
+              html += `<div class="item">
+                <div class="item-name">${item.item_name || ''}</div>`;
+              if (item.description) html += `<div class="item-desc">${item.description}</div>`;
+              if (item.price_text || item.price) html += `<div class="item-price">${item.price_text || '$' + item.price}</div>`;
+              html += `</div>`;
+            });
+            html += `</div>`;
+          }
+        });
+      }
+
+      if (drinkSections.length) {
+        drinkSections.forEach(section => {
+          const items = drinkItems.filter(i => i.drink_section_id === section.id);
+          if (items.length) {
+            html += `<div class="section">
+              <div class="section-title">${section.section_name || 'Drinks'}</div>`;
+            items.forEach(item => {
+              html += `<div class="item">
+                <div class="item-name">${item.item_name || ''}</div>`;
+              if (item.description) html += `<div class="item-desc">${item.description}</div>`;
+              if (item.price_text || item.price) html += `<div class="item-price">${item.price_text || '$' + item.price}</div>`;
+              html += `</div>`;
+            });
+            html += `</div>`;
+          }
+        });
+      }
     }
 
     if (!html) {
