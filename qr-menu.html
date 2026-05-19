@@ -489,6 +489,7 @@ const params = new URLSearchParams(window.location.search);
 const TOKEN   = params.get('token');
 const SLUG    = params.get('slug');
 const SITE_ID = params.get('site_id') || params.get('site');
+const PIN_REQUIRED = params.get('pin');
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Theme — apply CSS variables from entity.qr_theme JSON
@@ -1538,6 +1539,26 @@ _ps.textContent = `
 `;
 document.head.appendChild(_ps);
 
+// ── PIN Validation ────────────────────────────────────────────────────────────
+async function validatePin() {
+  if (!PIN_REQUIRED) return true; // No PIN required
+  const sessionKey = `qr_menu_pin_${SLUG || SITE_ID}`;
+  if (sessionStorage.getItem(sessionKey) === PIN_REQUIRED) return true; // Already validated
+
+  return new Promise((resolve) => {
+    const pin = prompt('Enter PIN to view menu:', '');
+    if (pin && pin.toString().trim() === PIN_REQUIRED.toString().trim()) {
+      sessionStorage.setItem(sessionKey, PIN_REQUIRED);
+      resolve(true);
+    } else if (pin !== null) {
+      alert('Incorrect PIN. Please try again.');
+      resolve(false);
+    } else {
+      resolve(false); // User cancelled
+    }
+  });
+}
+
 // ── Auto-refresh every 5 minutes ──────────────────────────────────────────────
 let _refreshTimer = null;
 
@@ -1560,7 +1581,10 @@ async function render() {
   }, 5 * 60 * 1000);
 }
 
-render();
+(async () => {
+  const pinValid = await validatePin();
+  if (pinValid) render();
+})();
 
 </script>
 </body>
