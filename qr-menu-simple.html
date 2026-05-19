@@ -6,261 +6,95 @@
   <title>Menu</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      background: #f5f5f5;
-      color: #333;
-    }
-
-    .container {
-      max-width: 600px;
-      margin: 0 auto;
-      background: white;
-      min-height: 100vh;
-    }
-
-    .header {
-      background: linear-gradient(135deg, #0b7a75, #13a89f);
-      color: white;
-      padding: 40px 20px 30px;
-      text-align: center;
-    }
-
-    .business-name {
-      font-size: 28px;
-      font-weight: 700;
-      margin-bottom: 4px;
-    }
-
-    .business-type {
-      font-size: 13px;
-      opacity: 0.9;
-    }
-
-    .content {
-      padding: 20px;
-    }
-
-    .section {
-      margin-bottom: 24px;
-    }
-
-    .section-title {
-      font-size: 16px;
-      font-weight: 700;
-      color: #0b7a75;
-      margin-bottom: 12px;
-      border-bottom: 2px solid #0b7a75;
-      padding-bottom: 8px;
-    }
-
-    .item {
-      padding: 14px;
-      background: #f9f9f9;
-      border-radius: 8px;
-      margin-bottom: 10px;
-      border-left: 4px solid #0b7a75;
-    }
-
-    .item-name {
-      font-weight: 600;
-      font-size: 15px;
-      margin-bottom: 4px;
-    }
-
-    .item-desc {
-      font-size: 13px;
-      color: #666;
-      margin-bottom: 6px;
-    }
-
-    .item-price {
-      font-weight: 700;
-      color: #0b7a75;
-      font-size: 14px;
-    }
-
-    .empty {
-      text-align: center;
-      padding: 40px 20px;
-      color: #999;
-    }
-
-    .loading {
-      text-align: center;
-      padding: 40px 20px;
-      color: #999;
-    }
-
-    .spinner {
-      display: inline-block;
-      width: 30px;
-      height: 30px;
-      border: 3px solid #e0e0e0;
-      border-top: 3px solid #0b7a75;
-      border-radius: 50%;
-      animation: spin 1s linear infinite;
-      margin-bottom: 12px;
-    }
-
-    @keyframes spin {
-      0% { transform: rotate(0deg); }
-      100% { transform: rotate(360deg); }
-    }
-
-    .footer {
-      padding: 20px;
-      text-align: center;
-      font-size: 12px;
-      color: #999;
-      border-top: 1px solid #eee;
-    }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f5; color: #333; }
+    .container { max-width: 600px; margin: 0 auto; background: white; min-height: 100vh; }
+    .header { background: linear-gradient(135deg, #0b7a75, #13a89f); color: white; padding: 40px 20px 30px; text-align: center; }
+    .business-name { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+    .business-type { font-size: 13px; opacity: 0.9; }
+    .content { padding: 20px; }
+    .section { margin-bottom: 24px; }
+    .section-title { font-size: 16px; font-weight: 700; color: #0b7a75; margin-bottom: 12px; border-bottom: 2px solid #0b7a75; padding-bottom: 8px; }
+    .item { padding: 14px; background: #f9f9f9; border-radius: 8px; margin-bottom: 10px; border-left: 4px solid #0b7a75; }
+    .item-name { font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+    .item-price { font-weight: 700; color: #0b7a75; font-size: 14px; }
+    .empty { text-align: center; padding: 40px 20px; color: #999; }
+    .loading { text-align: center; padding: 40px 20px; color: #999; }
+    .spinner { display: inline-block; width: 30px; height: 30px; border: 3px solid #e0e0e0; border-top: 3px solid #0b7a75; border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 12px; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    .footer { padding: 20px; text-align: center; font-size: 12px; color: #999; border-top: 1px solid #eee; }
   </style>
 </head>
 <body>
-
 <div class="container">
-
   <div class="header">
-    <div class="business-name" id="biz-name">Menu</div>
-    <div class="business-type" id="biz-type"></div>
+    <div class="business-name" id="name">Menu</div>
+    <div class="business-type" id="type"></div>
   </div>
-
-  <div class="content" id="menu-content">
-    <div class="loading">
-      <div class="spinner"></div>
-      <div>Loading menu...</div>
-    </div>
+  <div class="content" id="content">
+    <div class="loading"><div class="spinner"></div>Loading...</div>
   </div>
-
-  <div class="footer">
-    Powered by Gulf Coast Radar
-  </div>
-
+  <div class="footer">Powered by Gulf Coast Radar</div>
 </div>
 
 <script>
 const API = 'https://cybercheck-api-database.vercel.app';
-const params = new URLSearchParams(window.location.search);
+const params = new URLSearchParams(location.search);
 const SLUG = params.get('slug');
 const PIN = params.get('pin');
 
-async function validatePin() {
-  if (!PIN) return true;
-  const key = `pin_${SLUG}`;
-  if (sessionStorage.getItem(key) === PIN) return true;
-
-  return new Promise((resolve) => {
-    const entered = prompt('Enter PIN to view menu:');
-    if (entered && entered.toString().trim() === PIN.toString().trim()) {
+async function main() {
+  // PIN validation
+  if (PIN) {
+    const key = 'pin_' + SLUG;
+    if (sessionStorage.getItem(key) !== PIN) {
+      const entered = prompt('Enter PIN to view menu:');
+      if (!entered || entered.toString().trim() !== PIN.toString().trim()) {
+        document.getElementById('content').innerHTML = '<div class="empty">Access denied</div>';
+        return;
+      }
       sessionStorage.setItem(key, PIN);
-      resolve(true);
-    } else if (entered !== null) {
-      alert('Incorrect PIN');
-      resolve(false);
-    } else {
-      resolve(false);
     }
-  });
-}
-
-async function loadMenu() {
-  if (!SLUG) {
-    document.getElementById('menu-content').innerHTML = '<div class="empty">No menu specified</div>';
-    return;
   }
 
-  const valid = await validatePin();
-  if (!valid) {
-    document.getElementById('menu-content').innerHTML = '<div class="empty">Access denied</div>';
+  if (!SLUG) {
+    document.getElementById('content').innerHTML = '<div class="empty">No menu</div>';
     return;
   }
 
   try {
-    const r = await fetch(`${API}/api/gcr/entity/${SLUG}`);
-    if (!r.ok) throw new Error('Not found');
-    const data = await r.json();
+    const res = await fetch(API + '/api/gcr/entity/' + SLUG);
+    const data = await res.json();
     const entity = data.entity || {};
 
-    document.getElementById('biz-name').textContent = entity.name || 'Menu';
-    document.getElementById('biz-type').textContent = entity.entity_subtype || '';
+    document.getElementById('name').textContent = entity.name || 'Menu';
+    document.getElementById('type').textContent = entity.entity_subtype || '';
 
-    // Build menu HTML
+    const categories = (data.menu && data.menu.categories) || [];
+
+    if (!categories.length) {
+      document.getElementById('content').innerHTML = '<div class="empty">No items</div>';
+      return;
+    }
+
     let html = '';
-
-    // Try menu.categories first (newer format)
-    const categories = data.menu?.categories || [];
-
-    if (categories.length) {
-      categories.forEach(cat => {
-        html += `<div class="section">
-          <div class="section-title">${cat.name || 'Menu'}</div>`;
-        (cat.items || []).forEach(item => {
-          html += `<div class="item">
-            <div class="item-name">${item.name || ''}</div>`;
-          if (item.description) html += `<div class="item-desc">${item.description}</div>`;
-          if (item.price) html += `<div class="item-price">$${item.price}</div>`;
-          html += `</div>`;
-        });
-        html += `</div>`;
+    categories.forEach(cat => {
+      if (!cat.items || !cat.items.length) return;
+      html += '<div class="section"><div class="section-title">' + cat.name + '</div>';
+      cat.items.forEach(item => {
+        html += '<div class="item"><div class="item-name">' + (item.name || '') + '</div>';
+        if (item.price) html += '<div class="item-price">$' + item.price + '</div>';
+        html += '</div>';
       });
-    } else {
-      // Fallback to older format
-      const menuSections = data.menuSections || [];
-      const menuItems = data.menuItems || [];
-      const drinkSections = data.drinkSections || [];
-      const drinkItems = data.drinkItems || [];
+      html += '</div>';
+    });
 
-      if (menuSections.length) {
-        menuSections.forEach(section => {
-          const items = menuItems.filter(i => i.menu_section_id === section.id);
-          if (items.length) {
-            html += `<div class="section">
-              <div class="section-title">${section.section_name || 'Menu'}</div>`;
-            items.forEach(item => {
-              html += `<div class="item">
-                <div class="item-name">${item.item_name || ''}</div>`;
-              if (item.description) html += `<div class="item-desc">${item.description}</div>`;
-              if (item.price_text || item.price) html += `<div class="item-price">${item.price_text || '$' + item.price}</div>`;
-              html += `</div>`;
-            });
-            html += `</div>`;
-          }
-        });
-      }
-
-      if (drinkSections.length) {
-        drinkSections.forEach(section => {
-          const items = drinkItems.filter(i => i.drink_section_id === section.id);
-          if (items.length) {
-            html += `<div class="section">
-              <div class="section-title">${section.section_name || 'Drinks'}</div>`;
-            items.forEach(item => {
-              html += `<div class="item">
-                <div class="item-name">${item.item_name || ''}</div>`;
-              if (item.description) html += `<div class="item-desc">${item.description}</div>`;
-              if (item.price_text || item.price) html += `<div class="item-price">${item.price_text || '$' + item.price}</div>`;
-              html += `</div>`;
-            });
-            html += `</div>`;
-          }
-        });
-      }
-    }
-
-    if (!html) {
-      html = '<div class="empty">No menu items</div>';
-    }
-
-    document.getElementById('menu-content').innerHTML = html;
-  } catch (e) {
-    document.getElementById('menu-content').innerHTML = '<div class="empty">Could not load menu</div>';
+    document.getElementById('content').innerHTML = html || '<div class="empty">No items</div>';
+  } catch (err) {
+    document.getElementById('content').innerHTML = '<div class="empty">Error loading menu</div>';
   }
 }
 
-loadMenu();
+main();
 </script>
-
 </body>
 </html>
