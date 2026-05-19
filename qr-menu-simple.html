@@ -16,6 +16,7 @@
     .section-title { font-size: 16px; font-weight: 700; color: #0b7a75; margin-bottom: 12px; border-bottom: 2px solid #0b7a75; padding-bottom: 8px; }
     .item { padding: 14px; background: #f9f9f9; border-radius: 8px; margin-bottom: 10px; border-left: 4px solid #0b7a75; }
     .item-name { font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+    .item-desc { font-size: 13px; color: #666; margin-bottom: 8px; }
     .item-price { font-weight: 700; color: #0b7a75; font-size: 14px; }
     .empty { text-align: center; padding: 40px 20px; color: #999; }
     .loading { text-align: center; padding: 40px 20px; color: #999; }
@@ -69,20 +70,31 @@ async function main() {
     document.getElementById('name').textContent = entity.name || 'Menu';
     document.getElementById('type').textContent = entity.entity_subtype || '';
 
-    const categories = (entity.menu && entity.menu.categories) || [];
+    // API returns flat structure: menu.sections[] + menu.items[] — need to group by section
+    const sections = (data.menu && data.menu.sections) || [];
+    const items = (data.menu && data.menu.items) || [];
 
-    if (!categories.length) {
+    if (!sections.length || !items.length) {
       document.getElementById('content').innerHTML = '<div class="empty">No items</div>';
       return;
     }
 
     let html = '';
-    categories.forEach(cat => {
-      if (!cat.items || !cat.items.length) return;
-      html += '<div class="section"><div class="section-title">' + cat.name + '</div>';
-      cat.items.forEach(item => {
-        html += '<div class="item"><div class="item-name">' + (item.name || '') + '</div>';
-        if (item.price) html += '<div class="item-price">$' + item.price + '</div>';
+    sections.forEach(section => {
+      // Find all items for this section
+      const sectionItems = items.filter(i => i.menu_section_id === section.id || i.section_id === section.id);
+      if (!sectionItems.length) return;
+
+      const sectionName = section.section_name || section.section_label || 'Menu';
+      html += '<div class="section"><div class="section-title">' + sectionName + '</div>';
+      sectionItems.forEach(item => {
+        const itemName = item.item_name || item.name || '';
+        const itemDesc = item.description || item.item_description || '';
+        const itemPrice = item.price || item.price_numeric;
+
+        html += '<div class="item"><div class="item-name">' + itemName + '</div>';
+        if (itemDesc) html += '<div class="item-desc">' + itemDesc + '</div>';
+        if (itemPrice) html += '<div class="item-price">$' + itemPrice.toFixed(2) + '</div>';
         html += '</div>';
       });
       html += '</div>';
