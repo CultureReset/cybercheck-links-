@@ -69,7 +69,7 @@ async function main() {
     document.getElementById('name').textContent = entity.name || 'Menu';
     document.getElementById('type').textContent = entity.entity_subtype || '';
 
-    const categories = (data.menu && data.menu.categories) || [];
+    const categories = (entity.menu && entity.menu.categories) || [];
 
     if (!categories.length) {
       document.getElementById('content').innerHTML = '<div class="empty">No items</div>';
