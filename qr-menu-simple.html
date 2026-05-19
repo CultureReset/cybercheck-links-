@@ -110,7 +110,17 @@ async function main() {
 
       // Add Happy Hour times if this is the HH section
       if (section.section_name && section.section_name.includes('Happy') && entity.hh_days) {
-        titleHtml += '<div class="section-times">' + entity.hh_days + ' ' + entity.hh_start + '–' + entity.hh_end + '</div>';
+        const formatTime = (t) => {
+          if (!t) return '';
+          const [hours, mins] = t.split(':');
+          const h = parseInt(hours);
+          const m = mins.substring(0, 2);
+          const ampm = h >= 12 ? 'pm' : 'am';
+          const displayH = h > 12 ? h - 12 : (h === 0 ? 12 : h);
+          return displayH + ':' + m + ampm;
+        };
+        const timeStr = formatTime(entity.hh_start) + '–' + formatTime(entity.hh_end);
+        titleHtml += '<div class="section-times">' + entity.hh_days + ' ' + timeStr + '</div>';
       }
       titleHtml += '</div>';
 
