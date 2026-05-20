@@ -267,13 +267,21 @@ async function init() {
     return;
   }
 
-  // Check PIN
-  const savedPin = localStorage.getItem('menu_pin_' + SLUG);
-  let pin = savedPin;
+  // Check if PIN is in URL (from the admin dashboard link)
+  const urlParams = new URLSearchParams(window.location.search);
+  const pinFromUrl = urlParams.get('pin');
+
+  // Check PIN (try URL first, then localStorage, then prompt)
+  let pin = pinFromUrl || localStorage.getItem('menu_pin_' + SLUG);
 
   if (!pin) {
     if (!showPinPrompt()) return;
     pin = localStorage.getItem('menu_pin_' + SLUG);
+  }
+
+  // Store PIN for later use (especially if from URL)
+  if (pin) {
+    localStorage.setItem('menu_pin_' + SLUG, pin);
   }
 
   // Load data
