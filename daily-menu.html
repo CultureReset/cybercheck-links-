@@ -493,13 +493,13 @@ async function saveAll() {
   try {
     const pin = localStorage.getItem('menu_pin_' + SLUG);
 
-    // Send all changes to API
+    // Send ALL items (existing + new) so photos and edits are saved
     const updates = {
-      specials: _edits.specials,
-      menu: _edits.menu,
-      drinks: _edits.drinks,
-      hh: _edits.hh,
-      events: _edits.events
+      specials: _data.specials.concat(_edits.specials),
+      menu: _data.menu.concat(_edits.menu),
+      drinks: _data.drinks.concat(_edits.drinks),
+      hh: _data.hh.concat(_edits.hh),
+      events: _data.events.concat(_edits.events)
     };
 
     const r = await fetch(`${API}/api/gcr/entity/${encodeURIComponent(SLUG)}/daily-update`, {
