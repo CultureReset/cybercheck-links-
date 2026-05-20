@@ -195,12 +195,13 @@ body {
 .menu-item:last-child { border-bottom: none; }
 
 .item-img {
-  width: 72px;
-  height: 72px;
-  border-radius: 8px;
+  width: 80px;
+  height: 80px;
+  border-radius: 10px;
   object-fit: cover;
   flex-shrink: 0;
   background: var(--surface2);
+  display: block;
 }
 .item-body { flex: 1; min-width: 0; }
 .item-name {
@@ -403,12 +404,13 @@ body {
 }
 .hh-item:last-child { border-bottom: none; }
 .hh-item-img {
-  width: 56px;
-  height: 56px;
-  border-radius: 8px;
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
   object-fit: cover;
   flex-shrink: 0;
   background: var(--surface2);
+  display: block;
 }
 .hh-item-body { flex: 1; min-width: 0; }
 .hh-item-name { font-size: 0.9rem; font-weight: 700; }
@@ -465,13 +467,116 @@ body {
 }
 .menu-footer a { color: var(--primary); text-decoration: none; }
 
+/* ── Style Switcher ────────────────────────────────────────────────────── */
+.style-switcher {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 100;
+}
+.style-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+  transition: transform 0.2s;
+}
+.style-btn:active { transform: scale(0.9); }
+.style-menu {
+  position: absolute;
+  top: 56px;
+  right: 0;
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+  display: none;
+  min-width: 160px;
+  z-index: 101;
+}
+.style-menu.open { display: block; }
+.style-option {
+  padding: 12px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+  transition: background 0.15s;
+}
+.style-option:last-child { border-bottom: none; }
+.style-option:hover { background: var(--surface); }
+.style-option.active { background: var(--primary); color: #fff; font-weight: 800; }
+
+/* ── Cards Layout ──────────────────────────────────────────────────────── */
+body[data-style="cards"] .nav-tabs { display: none; }
+body[data-style="cards"] .section-wrap {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  padding: 12px;
+}
+body[data-style="cards"] .section-card {
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+  display: none;
+  height: 140px;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 16px !important;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark)) !important;
+  color: #fff !important;
+  border: none !important;
+}
+body[data-style="cards"] .section-card.menu-section-header {
+  display: flex;
+  border-bottom: none;
+}
+body[data-style="cards"] .section-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,0.12); }
+body[data-style="cards"] .section-head { display: none; }
+body[data-style="cards"] .menu-item { display: none; }
+
+/* ── Accordion Layout ───────────────────────────────────────────────────── */
+body[data-style="accordion"] .nav-tabs { display: none; }
+body[data-style="accordion"] .section-card { margin-bottom: 0; border-radius: 0; }
+body[data-style="accordion"] .section-head { cursor: pointer; user-select: none; }
+body[data-style="accordion"] .section-head:hover { background: var(--surface); }
+body[data-style="accordion"] .section-content { display: none; max-height: 0; overflow: hidden; transition: max-height 0.3s; }
+body[data-style="accordion"] .section-content.open { display: block; max-height: 2000px; }
+body[data-style="accordion"] .menu-item { display: none; }
+body[data-style="accordion"] .menu-item.visible { display: flex; }
+
 @media (max-width: 400px) {
   .item-img { width: 60px; height: 60px; }
   .biz-name { font-size: 1.3rem; }
+  body[data-style="cards"] .section-wrap {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  }
 }
 </style>
 </head>
 <body>
+
+<div class="style-switcher">
+  <button class="style-btn" onclick="toggleStyleMenu()">⚙️</button>
+  <div class="style-menu" id="style-menu">
+    <button class="style-option" onclick="switchStyle('tabs')">📑 Tabs</button>
+    <button class="style-option" onclick="switchStyle('cards')">📇 Cards</button>
+    <button class="style-option" onclick="switchStyle('accordion')">≡ Accordion</button>
+  </div>
+</div>
 
 <div id="hero-wrap"></div>
 <div id="header-wrap"></div>
@@ -490,6 +595,32 @@ const TOKEN   = params.get('token');
 const SLUG    = params.get('slug');
 const SITE_ID = params.get('site_id') || params.get('site');
 const PIN_REQUIRED = params.get('pin');
+let STYLE = params.get('style') || localStorage.getItem('qr_menu_style_' + (SLUG || SITE_ID)) || 'tabs';
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Style Switcher
+// ─────────────────────────────────────────────────────────────────────────────
+function toggleStyleMenu() {
+  const menu = document.getElementById('style-menu');
+  menu.classList.toggle('open');
+}
+
+function switchStyle(style) {
+  STYLE = style;
+  localStorage.setItem('qr_menu_style_' + (SLUG || SITE_ID), style);
+  document.body.setAttribute('data-style', style);
+
+  // Update active button
+  document.querySelectorAll('.style-option').forEach(btn => {
+    btn.classList.remove('active');
+    if (btn.textContent.toLowerCase().includes(style === 'tabs' ? 'tabs' : style === 'cards' ? 'cards' : 'accordion')) {
+      btn.classList.add('active');
+    }
+  });
+
+  // Close menu
+  document.getElementById('style-menu').classList.remove('open');
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Theme — apply CSS variables from entity.qr_theme JSON
@@ -751,7 +882,11 @@ function renderLiveMusicBanner(events) {
   if (!liveTonight.length) return '';
 
   const tonight = liveTonight[0];
-  const name = tonight.event_name || tonight.name || 'Live Music';
+  let name = tonight.event_name || tonight.name || 'Live Music';
+  // Extract just the artist name (remove business info like "| Restaurant Name | City")
+  if (name.includes('|')) {
+    name = name.split('|')[0].trim();
+  }
   const desc = tonight.description || '';
   const startTime = tonight.start_time ? (() => {
     const [h,m] = tonight.start_time.split(':').map(Number);
@@ -838,79 +973,119 @@ function renderMenuSections(sections, items) {
     bySection[sid].push(item);
   });
 
+  // Detect meal type from section name
+  function detectMealType(secName) {
+    if (!secName) return 'other';
+    const lower = secName.toLowerCase();
+    if (lower.includes('breakfast') || lower.includes('brunch')) return 'breakfast';
+    if (lower.includes('lunch')) return 'lunch';
+    if (lower.includes('dinner')) return 'dinner';
+    if (lower.includes('catch')) return 'catch';
+    return 'lunch';
+  }
+
+  // Group sections by meal type
+  const byMealType = { breakfast: [], lunch: [], dinner: [], catch: [], other: [] };
   sections.forEach(sec => {
-    const secItems = bySection[sec.id] || [];
-    if (!secItems.length) return;
-    const isCatch = sec.section_name === 'Catch of the Day';
-    const cls = isCatch ? 'section-card catch' : 'section-card';
-    const icon = isCatch ? '🎣 ' : (sec.icon ? sec.icon + ' ' : '');
+    const mealType = detectMealType(sec.section_name);
+    byMealType[mealType].push(sec);
+  });
 
-    // Time-based availability badge
-    const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
-    const secStart = _timeToMin(sec.available_start);
-    const secEnd   = _timeToMin(sec.available_end);
-    const hasTime  = secStart !== null && secEnd !== null;
-    const servingNow = hasTime ? (nowMin >= secStart && nowMin < secEnd) : true;
-    const timingBadge = hasTime
-      ? `<span style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;margin-left:6px;${servingNow ? 'background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0;' : 'background:#f1f5f9;color:#94a3b8;border:1px solid #e2e8f0;'}">
-          ${servingNow ? '🟢 Now' : '🕐'} ${_fmtTimeQR(sec.available_start)}–${_fmtTimeQR(sec.available_end)}
-        </span>` : '';
+  // Render sections organized by meal type
+  const mealOrder = ['breakfast', 'lunch', 'dinner', 'catch', 'other'];
+  const mealIcons = { breakfast: '🌅', lunch: '🍽️', dinner: '🌙', catch: '🎣' };
 
-    html += `<div class="${cls}" id="tab-menu-${sec.id}">
-      <div class="section-head">
-        <div class="section-title" style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;">
-          ${icon}${esc(sec.section_name)}${timingBadge}
+  const hasMultipleMeals = Object.values(byMealType).filter(a => a.length).length > 1;
+
+  mealOrder.forEach(mealType => {
+    const mealSections = byMealType[mealType];
+    if (!mealSections.length) return;
+
+    // Meal type header (only if multiple meal types)
+    if (hasMultipleMeals && mealType !== 'other' && mealSections.length > 0) {
+      html += `<div style="padding:18px 16px 12px;margin-top:${html ? '12px' : '0'};border-bottom:2px solid var(--border);">
+        <div style="font-size:16px;font-weight:900;text-transform:uppercase;letter-spacing:1.5px;color:var(--primary);">${mealIcons[mealType]||'•'} ${mealType.charAt(0).toUpperCase() + mealType.slice(1)}</div>
+      </div>`;
+    }
+
+    // Render each section within the meal type
+    mealSections.forEach(sec => {
+      const secItems = bySection[sec.id] || [];
+      if (!secItems.length) return;
+      const isCatch = sec.section_name === 'Catch of the Day';
+      const cls = isCatch ? 'section-card catch' : 'section-card';
+      const icon = isCatch ? '' : (sec.icon ? sec.icon + ' ' : '');
+
+      // Time-based availability badge
+      const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+      const secStart = _timeToMin(sec.available_start);
+      const secEnd   = _timeToMin(sec.available_end);
+      const hasTime  = secStart !== null && secEnd !== null;
+      const servingNow = hasTime ? (nowMin >= secStart && nowMin < secEnd) : true;
+      const timingBadge = hasTime
+        ? `<span style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;margin-left:6px;${servingNow ? 'background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0;' : 'background:#f1f5f9;color:#94a3b8;border:1px solid #e2e8f0;'}">
+            ${servingNow ? '🟢 Now' : '🕐'} ${_fmtTimeQR(sec.available_start)}–${_fmtTimeQR(sec.available_end)}
+          </span>` : '';
+
+      html += `<div class="${cls}" id="tab-menu-${sec.id}">
+        <div class="section-head">
+          <div class="section-title" style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;">
+            ${icon}${esc(sec.section_name)}${timingBadge}
+          </div>
+          ${isCatch ? '<span class="section-now">TODAY</span>' : ''}
         </div>
-        ${isCatch ? '<span class="section-now">TODAY</span>' : ''}
-      </div>
-      ${sec.section_description ? `<div style="padding:6px 16px 10px;font-size:13px;color:var(--text-muted);">${esc(sec.section_description)}</div>` : ''}
-      ${!servingNow && hasTime ? `<div style="padding:6px 16px 10px;font-size:12px;color:#94a3b8;font-style:italic;">Available ${_fmtTimeQR(sec.available_start)}–${_fmtTimeQR(sec.available_end)}</div>` : ''}`;
+        ${sec.section_description ? `<div style="padding:6px 16px 10px;font-size:13px;color:var(--text-muted);">${esc(sec.section_description)}</div>` : ''}
+        ${!servingNow && hasTime ? `<div style="padding:6px 16px 10px;font-size:12px;color:#94a3b8;font-style:italic;">Available ${_fmtTimeQR(sec.available_start)}–${_fmtTimeQR(sec.available_end)}</div>` : ''}`;
 
-    secItems.forEach(item => {
-      const avail = item.is_available !== false;
-      const itemKey = _registerItem(item);
-      const mods = (item.modifiers || []).filter(m => m.name);
-      html += `<div class="menu-item${avail ? '' : ' item-sold-out-row'}" onclick="openItemDetail('${itemKey}')" style="cursor:pointer;position:relative;">`;
-      if (item.image_url) html += imgTag(item.image_url, 'item-img', item.item_name);
-      html += `<div class="item-body">
-        <div class="item-name">${esc(item.item_name)}</div>
-        ${item.description ? `<div class="item-desc">${esc(item.description)}</div>` : ''}
-        ${mods.length ? `<div class="item-desc" style="color:var(--accent,#888);font-size:12px;">Add: ${mods.map(m => esc(m.name) + (m.price ? ' +$'+Number(m.price).toFixed(2) : '')).join(' · ')}</div>` : ''}
-        <div class="item-footer">`;
-      if (!avail) {
-        html += `<span style="font-size:11px;font-weight:800;background:#fef2f2;color:#ef4444;padding:3px 10px;border-radius:20px;border:1px solid #fecaca;">⛔ Sold Out</span>`;
-      } else if (item.is_market_price || (!item.price && !item.price_text)) {
-        html += `<span style="font-size:12px;color:var(--text-muted);font-style:italic;">Ask your server</span>`;
-      } else {
-        const p = fmtPrice(item.price, item.price_text);
-        if (p) html += `<span class="item-price">${p}</span>`;
-      }
-      html += `<span style="font-size:16px;color:var(--text-light,#ccc);">›</span>`;
-      html += '</div></div></div>';
-    });
-
-    // Unsectioned items
-    if (sec === sections[0] && bySection['__none__']) {
-      bySection['__none__'].forEach(item => {
+      secItems.forEach(item => {
         const avail = item.is_available !== false;
         const itemKey = _registerItem(item);
-        html += `<div class="menu-item${avail ? '' : ' item-sold-out-row'}" onclick="openItemDetail('${itemKey}')" style="cursor:pointer;">`;
+        const mods = (item.modifiers || []).filter(m => m.name);
+        html += `<div class="menu-item${avail ? '' : ' item-sold-out-row'}" onclick="openItemDetail('${itemKey}')" style="cursor:pointer;position:relative;">`;
         if (item.image_url) html += imgTag(item.image_url, 'item-img', item.item_name);
         html += `<div class="item-body">
           <div class="item-name">${esc(item.item_name)}</div>
           ${item.description ? `<div class="item-desc">${esc(item.description)}</div>` : ''}
-          <div class="item-footer">
-            ${avail
-              ? (fmtPrice(item.price, item.price_text) ? `<span class="item-price">${fmtPrice(item.price, item.price_text)}</span>` : '')
-              : `<span style="font-size:11px;font-weight:800;background:#fef2f2;color:#ef4444;padding:3px 10px;border-radius:20px;border:1px solid #fecaca;">⛔ Sold Out</span>`}
-            <span style="font-size:16px;color:var(--text-light,#ccc);">›</span>
-          </div>
-        </div></div>`;
+          ${mods.length ? `<div class="item-desc" style="color:var(--accent,#888);font-size:12px;">Add: ${mods.map(m => esc(m.name) + (m.price ? ' +$'+Number(m.price).toFixed(2) : '')).join(' · ')}</div>` : ''}
+          <div class="item-footer">`;
+        if (!avail) {
+          html += `<span style="font-size:11px;font-weight:800;background:#fef2f2;color:#ef4444;padding:3px 10px;border-radius:20px;border:1px solid #fecaca;">⛔ Sold Out</span>`;
+        } else if (item.is_market_price || (!item.price && !item.price_text)) {
+          html += `<span style="font-size:12px;color:var(--text-muted);font-style:italic;">Ask your server</span>`;
+        } else {
+          const p = fmtPrice(item.price, item.price_text);
+          if (p) html += `<span class="item-price">${p}</span>`;
+        }
+        html += `<span style="font-size:16px;color:var(--text-light,#ccc);">›</span>`;
+        html += '</div></div></div>';
       });
-    }
 
-    html += '</div>';
+      html += '</div>';
+    });
   });
+
+  // Unsectioned items
+  if (bySection['__none__']) {
+    html += `<div class="section-card" id="tab-menu-unsectioned">
+      <div class="section-head"><div class="section-title">More Items</div></div>`;
+    bySection['__none__'].forEach(item => {
+      const avail = item.is_available !== false;
+      const itemKey = _registerItem(item);
+      html += `<div class="menu-item${avail ? '' : ' item-sold-out-row'}" onclick="openItemDetail('${itemKey}')" style="cursor:pointer;">`;
+      if (item.image_url) html += imgTag(item.image_url, 'item-img', item.item_name);
+      html += `<div class="item-body">
+        <div class="item-name">${esc(item.item_name)}</div>
+        ${item.description ? `<div class="item-desc">${esc(item.description)}</div>` : ''}
+        <div class="item-footer">
+          ${avail
+            ? (fmtPrice(item.price, item.price_text) ? `<span class="item-price">${fmtPrice(item.price, item.price_text)}</span>` : '')
+            : `<span style="font-size:11px;font-weight:800;background:#fef2f2;color:#ef4444;padding:3px 10px;border-radius:20px;border:1px solid #fecaca;">⛔ Sold Out</span>`}
+          <span style="font-size:16px;color:var(--text-light,#ccc);">›</span>
+        </div>
+      </div></div>`;
+    });
+    html += '</div>';
+  }
 
   return html;
 }
@@ -1143,8 +1318,8 @@ async function renderData(d) {
     // ── Module config — from AI-generated or manually set qr_theme ──
     const rawTheme = entity.qr_theme || d.qr_theme || {};
     const theme = typeof rawTheme === 'string' ? (() => { try { return JSON.parse(rawTheme); } catch(e) { return {}; } })() : rawTheme;
-    const mods = Object.assign({ catch_of_day:true, live_music:true, specials:true, happy_hour:true, menu:true, drinks:true, events:true }, theme.modules || {});
-    const defaultOrder = ['catch_of_day','live_music','specials','happy_hour','menu','drinks','events'];
+    const mods = Object.assign({ catch_of_day:true, live_music:true, specials:true, happy_hour:true, menu:true, drinks:true, events:false }, theme.modules || {});
+    const defaultOrder = ['catch_of_day','live_music','specials','happy_hour','menu','drinks'];
     const moduleOrder = (theme.module_order && theme.module_order.length) ? theme.module_order : defaultOrder;
     const moduleStyles = theme.module_styles || {};
     if (theme.template) document.body.setAttribute('data-template', theme.template);
@@ -1582,6 +1757,18 @@ async function render() {
 }
 
 (async () => {
+  // Apply style on load
+  document.body.setAttribute('data-style', STYLE);
+  document.querySelectorAll('.style-option').forEach(btn => {
+    btn.classList.remove('active');
+    const btnText = btn.textContent.toLowerCase();
+    if ((STYLE === 'tabs' && btnText.includes('tabs')) ||
+        (STYLE === 'cards' && btnText.includes('cards')) ||
+        (STYLE === 'accordion' && btnText.includes('accordion'))) {
+      btn.classList.add('active');
+    }
+  });
+
   const pinValid = await validatePin();
   if (pinValid) render();
 })();
