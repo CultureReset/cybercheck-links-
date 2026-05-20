@@ -231,6 +231,14 @@ function renderSites(sites) {
       <div class="site-type">${type}</div>
 
       <div class="editor-options">
+        <!-- PIN Row -->
+        <div style="display: flex; gap: 6px; align-items: center; margin-bottom: 8px;">
+          <input type="text" placeholder="PIN for edits" id="pin-${site.slug}" style="padding: 6px 10px; background: #0f172a; border: 1px solid #334155; border-radius: 6px; color: #f1f5f9; font-size: 13px; width: 100px;">
+          <button class="btn btn-outline" style="font-size: 12px; padding: 6px 12px;" onclick="generateEditLinkWithPin('${slug}', '${site.name}')">🔗 Edit Link</button>
+        </div>
+        <div id="edit-result-${slug}" style="margin-bottom: 8px;"></div>
+
+        <!-- Raw Editor Links (without PIN) -->
         <div style="display: flex; gap: 6px;">
           <a href="${origin}/menu-editor-choose.html?slug=${slug}" class="editor-btn btn-choose" style="flex:1" target="_blank">
             🎯 Choose
@@ -310,6 +318,29 @@ function showToast(msg) {
   toast.textContent = msg;
   document.body.appendChild(toast);
   setTimeout(() => toast.remove(), 2000);
+}
+
+// Generate edit link with PIN
+function generateEditLinkWithPin(slug, businessName) {
+  const pinInput = document.getElementById('pin-' + slug);
+  const pin = pinInput ? pinInput.value : '';
+  const resultEl = document.getElementById('edit-result-' + slug);
+
+  if (!pin) {
+    resultEl.innerHTML = '<p style="color:#dc2626;font-size:12px;">Please enter a PIN</p>';
+    return;
+  }
+
+  const editUrl = window.location.origin + '/daily-menu.html?slug=' + encodeURIComponent(slug) + '&pin=' + encodeURIComponent(pin);
+
+  resultEl.innerHTML = '<div style="background:#dcfce7;border:1px solid #86efac;border-radius:4px;padding:12px;font-size:12px;">' +
+    '<div style="font-weight:600;color:#166534;margin-bottom:8px;">✅ Edit Link Ready!</div>' +
+    '<div style="background:#fff;border:1px solid #86efac;border-radius:4px;padding:8px 10px;font-family:monospace;font-size:11px;word-break:break-all;margin-bottom:8px;line-height:1.4;">' + editUrl + '</div>' +
+    '<div style="display:flex;gap:6px;">' +
+      '<button style="flex:1;padding:6px 10px;background:#16a34a;color:#fff;border:none;border-radius:4px;font-weight:600;font-size:11px;cursor:pointer;" onclick="navigator.clipboard.writeText(\'' + editUrl.replace(/'/g, "\\'") + '\');showToast(\'Link copied!\');">📋 Copy Link</button>' +
+      '<button style="flex:1;padding:6px 10px;background:#0ea5e9;color:#fff;border:none;border-radius:4px;font-weight:600;font-size:11px;cursor:pointer;" onclick="window.open(\'' + editUrl.replace(/'/g, "\\'") + '\',\'_blank\');">🌐 Test Link</button>' +
+    '</div>' +
+  '</div>';
 }
 
 // Load on start
