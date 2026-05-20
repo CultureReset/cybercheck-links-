@@ -80,13 +80,13 @@
     <p>Choose your menu editor</p>
   </div>
 
-  <div class="options">
+  <div class="options" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));">
     <!-- OPTION 1: PIN-BASED -->
     <a href="" id="link-pin" class="option">
       <div class="option-icon">📱</div>
       <div class="option-title">Quick Edit</div>
-      <div class="option-badge">🔒 PIN Protected</div>
-      <div class="option-desc">Simple, fast daily updates. Enter PIN once, edit menu easily, save instantly.</div>
+      <div class="option-badge">🔒 PIN</div>
+      <div class="option-desc">Simple, fast daily updates. Edit & save instantly.</div>
       <button class="option-cta">Open →</button>
     </a>
 
@@ -94,8 +94,17 @@
     <a href="" id="link-token" class="option">
       <div class="option-icon">⚙️</div>
       <div class="option-title">Full Editor</div>
-      <div class="option-badge">🔐 Token Auth</div>
-      <div class="option-desc">Advanced features. Rotation settings, passcode protection, detailed management.</div>
+      <div class="option-badge">🔐 Token</div>
+      <div class="option-desc">Advanced features. Rotation, detailed management.</div>
+      <button class="option-cta">Open →</button>
+    </a>
+
+    <!-- OPTION 3: PIN WITH ADS -->
+    <a href="" id="link-ads" class="option">
+      <div class="option-icon">📢</div>
+      <div class="option-title">Quick + Ads</div>
+      <div class="option-badge">🔒 PIN</div>
+      <div class="option-desc">Edit menu with sample ads displayed inline.</div>
       <button class="option-cta">Open →</button>
     </a>
   </div>
@@ -120,10 +129,16 @@ async function init() {
   // Set links
   if (SLUG) {
     document.getElementById('link-pin').href = `daily-menu.html?slug=${encodeURIComponent(SLUG)}`;
+    document.getElementById('link-ads').href = `daily-menu-ads.html?slug=${encodeURIComponent(SLUG)}`;
   }
   if (TOKEN) {
     document.getElementById('link-token').href = `menu-editor.html?token=${encodeURIComponent(TOKEN)}`;
   }
+
+  // Hide options that aren't available
+  if (!SLUG) document.getElementById('link-pin').style.display = 'none';
+  if (!SLUG) document.getElementById('link-ads').style.display = 'none';
+  if (!TOKEN) document.getElementById('link-token').style.display = 'none';
 }
 
 init();
