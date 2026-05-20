@@ -329,6 +329,7 @@
 const API = 'https://cybercheck-api-database.vercel.app';
 const params = new URLSearchParams(window.location.search);
 const SLUG = params.get('slug');
+const pinFromUrl = params.get('pin');
 
 let _data = { specials: [], menu: [], drinks: [], hh: [], events: [] };
 let _edits = { specials: [], menu: [], drinks: [], hh: [], events: [] };
@@ -341,12 +342,14 @@ async function init() {
     return;
   }
 
-  const pin = localStorage.getItem('menu_pin_' + SLUG);
-  let sessionPin = pin;
+  let sessionPin = pinFromUrl || localStorage.getItem('menu_pin_' + SLUG);
 
   if (!sessionPin) {
     sessionPin = prompt('Enter PIN to access menu editor:');
     if (!sessionPin) return;
+  }
+
+  if (sessionPin) {
     localStorage.setItem('menu_pin_' + SLUG, sessionPin);
   }
 
