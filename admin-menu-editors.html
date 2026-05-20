@@ -220,9 +220,11 @@ async function loadSites() {
 
 function renderSites(sites) {
   const grid = document.getElementById('sites-grid');
+  const origin = window.location.origin;
   grid.innerHTML = sites.map(site => {
     const icon = site.emoji || '🍽️';
     const type = site.entity_subtype || site.entity_type || 'business';
+    const slug = encodeURIComponent(site.slug);
 
     return `<div class="site-card">
       <div class="site-name">${icon} ${site.name}</div>
@@ -230,25 +232,25 @@ function renderSites(sites) {
 
       <div class="editor-options">
         <div style="display: flex; gap: 6px;">
-          <a href="menu-editor-choose.html?slug=${encodeURIComponent(site.slug)}" class="editor-btn btn-choose" style="flex:1" target="_blank">
+          <a href="${origin}/menu-editor-choose.html?slug=${slug}" class="editor-btn btn-choose" style="flex:1" target="_blank">
             🎯 Choose
           </a>
-          <button class="copy-btn" onclick="copyLink('menu-editor-choose.html?slug=${encodeURIComponent(site.slug)}')">📋</button>
-          <button class="copy-btn" onclick="showQR('menu-editor-choose.html?slug=${encodeURIComponent(site.slug)}')">📱</button>
+          <button class="copy-btn" onclick="copyLink('menu-editor-choose.html?slug=${slug}')">📋</button>
+          <button class="copy-btn" onclick="showQR('menu-editor-choose.html?slug=${slug}')">📱</button>
         </div>
         <div style="display: flex; gap: 6px;">
-          <a href="daily-menu.html?slug=${encodeURIComponent(site.slug)}" class="editor-btn btn-quick" style="flex:1" target="_blank">
+          <a href="${origin}/daily-menu.html?slug=${slug}" class="editor-btn btn-quick" style="flex:1" target="_blank">
             📱 Quick
           </a>
-          <button class="copy-btn" onclick="copyLink('daily-menu.html?slug=${encodeURIComponent(site.slug)}')">📋</button>
-          <button class="copy-btn" onclick="showQR('daily-menu.html?slug=${encodeURIComponent(site.slug)}')">📱</button>
+          <button class="copy-btn" onclick="copyLink('daily-menu.html?slug=${slug}')">📋</button>
+          <button class="copy-btn" onclick="showQR('daily-menu.html?slug=${slug}')">📱</button>
         </div>
         <div style="display: flex; gap: 6px;">
-          <a href="daily-menu-ads.html?slug=${encodeURIComponent(site.slug)}" class="editor-btn btn-ads" style="flex:1" target="_blank">
+          <a href="${origin}/daily-menu-ads.html?slug=${slug}" class="editor-btn btn-ads" style="flex:1" target="_blank">
             📢 With Ads
           </a>
-          <button class="copy-btn" onclick="copyLink('daily-menu-ads.html?slug=${encodeURIComponent(site.slug)}')">📋</button>
-          <button class="copy-btn" onclick="showQR('daily-menu-ads.html?slug=${encodeURIComponent(site.slug)}')">📱</button>
+          <button class="copy-btn" onclick="copyLink('daily-menu-ads.html?slug=${slug}')">📋</button>
+          <button class="copy-btn" onclick="showQR('daily-menu-ads.html?slug=${slug}')">📱</button>
         </div>
       </div>
     </div>`;
