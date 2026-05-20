@@ -229,15 +229,27 @@ function renderSites(sites) {
       <div class="site-type">${type}</div>
 
       <div class="editor-options">
-        <a href="menu-editor-choose.html?slug=${encodeURIComponent(site.slug)}" class="editor-btn btn-choose" target="_blank">
-          🎯 Choose Editor
-        </a>
-        <a href="daily-menu.html?slug=${encodeURIComponent(site.slug)}" class="editor-btn btn-quick" target="_blank">
-          📱 Quick Edit
-        </a>
-        <a href="daily-menu-ads.html?slug=${encodeURIComponent(site.slug)}" class="editor-btn btn-ads" target="_blank">
-          📢 With Ads
-        </a>
+        <div style="display: flex; gap: 6px;">
+          <a href="menu-editor-choose.html?slug=${encodeURIComponent(site.slug)}" class="editor-btn btn-choose" style="flex:1" target="_blank">
+            🎯 Choose
+          </a>
+          <button class="copy-btn" onclick="copyLink('menu-editor-choose.html?slug=${encodeURIComponent(site.slug)}')">📋</button>
+          <button class="copy-btn" onclick="showQR('menu-editor-choose.html?slug=${encodeURIComponent(site.slug)}')">📱</button>
+        </div>
+        <div style="display: flex; gap: 6px;">
+          <a href="daily-menu.html?slug=${encodeURIComponent(site.slug)}" class="editor-btn btn-quick" style="flex:1" target="_blank">
+            📱 Quick
+          </a>
+          <button class="copy-btn" onclick="copyLink('daily-menu.html?slug=${encodeURIComponent(site.slug)}')">📋</button>
+          <button class="copy-btn" onclick="showQR('daily-menu.html?slug=${encodeURIComponent(site.slug)}')">📱</button>
+        </div>
+        <div style="display: flex; gap: 6px;">
+          <a href="daily-menu-ads.html?slug=${encodeURIComponent(site.slug)}" class="editor-btn btn-ads" style="flex:1" target="_blank">
+            📢 With Ads
+          </a>
+          <button class="copy-btn" onclick="copyLink('daily-menu-ads.html?slug=${encodeURIComponent(site.slug)}')">📋</button>
+          <button class="copy-btn" onclick="showQR('daily-menu-ads.html?slug=${encodeURIComponent(site.slug)}')">📱</button>
+        </div>
       </div>
     </div>`;
   }).join('');
@@ -258,6 +270,44 @@ function filterSites() {
     document.getElementById('empty').style.display = 'none';
     renderSites(filtered);
   }
+}
+
+// Copy link to clipboard
+function copyLink(path) {
+  const fullUrl = window.location.origin + '/' + path;
+  navigator.clipboard.writeText(fullUrl).then(() => {
+    showToast('Link copied! ✅');
+  }).catch(() => {
+    alert('Failed to copy: ' + fullUrl);
+  });
+}
+
+// Show QR code
+function showQR(path) {
+  const fullUrl = window.location.origin + '/' + path;
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(fullUrl)}`;
+
+  const modal = document.createElement('div');
+  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;';
+  modal.innerHTML = `
+    <div style="background:#1e293b;border-radius:16px;padding:24px;max-width:400px;text-align:center;">
+      <h3 style="color:#f1f5f9;margin-bottom:16px;font-size:18px;">Scan QR Code</h3>
+      <img src="${qrUrl}" alt="QR Code" style="width:100%;max-width:300px;border-radius:12px;margin-bottom:16px;">
+      <p style="color:#94a3b8;font-size:12px;margin-bottom:16px;word-break:break-all;">${fullUrl}</p>
+      <button onclick="this.parentElement.parentElement.remove()" style="width:100%;padding:12px;background:#0b7a75;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;">Close</button>
+    </div>
+  `;
+  document.body.appendChild(modal);
+  modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+}
+
+// Toast notification
+function showToast(msg) {
+  const toast = document.createElement('div');
+  toast.style.cssText = 'position:fixed;bottom:20px;right:20px;background:#0b7a75;color:#fff;padding:12px 20px;border-radius:8px;font-weight:700;z-index:10000;animation:slideInUp .3s;';
+  toast.textContent = msg;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 2000);
 }
 
 // Load on start
