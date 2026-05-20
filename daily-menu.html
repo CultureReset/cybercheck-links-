@@ -191,37 +191,47 @@
   <p id="biz-date"></p>
 </div>
 
+<!-- STICKY NAVIGATION -->
+<div style="position:sticky;top:0;background:linear-gradient(135deg, #0b7a75, #065f5b);padding:12px 16px;z-index:100;display:flex;gap:8px;flex-wrap:wrap;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,0.2);">
+  <span style="font-size:12px;font-weight:600;color:rgba(255,255,255,0.7);white-space:nowrap;">Jump to:</span>
+  <a href="#sec-specials" style="padding:8px 12px;background:rgba(255,255,255,0.15);color:#fff;border:1px solid rgba(255,255,255,0.3);border-radius:6px;text-decoration:none;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.2s;" onclick="document.getElementById('sec-specials').scrollIntoView({behavior:'smooth'}); return false;">🔥 Specials</a>
+  <a href="#sec-menu" style="padding:8px 12px;background:rgba(255,255,255,0.15);color:#fff;border:1px solid rgba(255,255,255,0.3);border-radius:6px;text-decoration:none;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.2s;" onclick="document.getElementById('sec-menu').scrollIntoView({behavior:'smooth'}); return false;">🍽️ Menu</a>
+  <a href="#sec-drinks" style="padding:8px 12px;background:rgba(255,255,255,0.15);color:#fff;border:1px solid rgba(255,255,255,0.3);border-radius:6px;text-decoration:none;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.2s;" onclick="document.getElementById('sec-drinks').scrollIntoView({behavior:'smooth'}); return false;">🍹 Drinks</a>
+  <a href="#sec-hh" style="padding:8px 12px;background:rgba(255,255,255,0.15);color:#fff;border:1px solid rgba(255,255,255,0.3);border-radius:6px;text-decoration:none;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.2s;" onclick="document.getElementById('sec-hh').scrollIntoView({behavior:'smooth'}); return false;">🍺 Happy Hour</a>
+  <a href="#sec-events" style="padding:8px 12px;background:rgba(255,255,255,0.15);color:#fff;border:1px solid rgba(255,255,255,0.3);border-radius:6px;text-decoration:none;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.2s;" onclick="document.getElementById('sec-events').scrollIntoView({behavior:'smooth'}); return false;">🎵 Events</a>
+</div>
+
 <div class="container">
   <!-- SPECIALS -->
-  <div class="section">
+  <div class="section" id="sec-specials">
     <div class="section-title">🔥 Today's Specials</div>
     <div id="list-specials"></div>
     <button class="btn-add" onclick="addItem('special')">+ Add Special</button>
   </div>
 
   <!-- MENU -->
-  <div class="section">
+  <div class="section" id="sec-menu">
     <div class="section-title">🍽️ Menu</div>
     <div id="list-menu"></div>
     <button class="btn-add" onclick="addItem('menu')">+ Add Item</button>
   </div>
 
   <!-- DRINKS -->
-  <div class="section">
+  <div class="section" id="sec-drinks">
     <div class="section-title">🍹 Drinks</div>
     <div id="list-drinks"></div>
     <button class="btn-add" onclick="addItem('drink')">+ Add Drink</button>
   </div>
 
   <!-- HAPPY HOUR -->
-  <div class="section">
+  <div class="section" id="sec-hh">
     <div class="section-title">🍺 Happy Hour Items</div>
     <div id="list-hh"></div>
     <button class="btn-add" onclick="addItem('hh')">+ Add Happy Hour Item</button>
   </div>
 
   <!-- EVENTS -->
-  <div class="section">
+  <div class="section" id="sec-events">
     <div class="section-title">🎵 Events</div>
     <div id="list-events"></div>
     <button class="btn-add" onclick="addItem('event')">+ Add Event</button>
