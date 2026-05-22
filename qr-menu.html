@@ -962,8 +962,9 @@ function renderSpecials(specials) {
 }
 
 function renderMenuSections(sections, items) {
-  if (!sections.length && !items.length) return '';
+  if (!sections.length && !items.length) return { html: '', tabs: [] };
   let html = '';
+  const tabs = [];
 
   // Group items by section
   const bySection = {};
@@ -991,8 +992,15 @@ function renderMenuSections(sections, items) {
     byMealType[mealType].push(sec);
   });
 
-  // Render sections organized by meal type
-  const mealOrder = ['breakfast', 'lunch', 'dinner', 'catch', 'other'];
+  // Determine CURRENT meal by clock time → put it first
+  const _h = new Date().getHours();
+  let currentMeal = 'dinner';
+  if (_h < 10) currentMeal = 'breakfast';
+  else if (_h < 15) currentMeal = 'lunch';
+  else if (_h < 22) currentMeal = 'dinner';
+  // Build dynamic order: current meal first, then the rest
+  const baseOrder = ['breakfast', 'lunch', 'dinner', 'catch', 'other'];
+  const mealOrder = [currentMeal, ...baseOrder.filter(m => m !== currentMeal)];
   const mealIcons = { breakfast: '🌅', lunch: '🍽️', dinner: '🌙', catch: '🎣' };
 
   const hasMultipleMeals = Object.values(byMealType).filter(a => a.length).length > 1;
@@ -1027,7 +1035,13 @@ function renderMenuSections(sections, items) {
             ${servingNow ? '🟢 Now' : '🕐'} ${_fmtTimeQR(sec.available_start)}–${_fmtTimeQR(sec.available_end)}
           </span>` : '';
 
-      html += `<div class="${cls}" id="tab-menu-${sec.id}">
+      // Register a tab for this section
+      const sectionTabId = `tab-menu-${sec.id}`;
+      const mealPrefix = (hasMultipleMeals && mealType !== 'other')
+        ? `${mealIcons[mealType] || ''} ` : '';
+      tabs.push({ id: sectionTabId, label: `${mealPrefix}${sec.section_name}`.trim() });
+
+      html += `<div class="${cls}" id="${sectionTabId}">
         <div class="section-head">
           <div class="section-title" style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;">
             ${icon}${esc(sec.section_name)}${timingBadge}
@@ -1066,6 +1080,7 @@ function renderMenuSections(sections, items) {
 
   // Unsectioned items
   if (bySection['__none__']) {
+    tabs.push({ id: 'tab-menu-unsectioned', label: 'More Items' });
     html += `<div class="section-card" id="tab-menu-unsectioned">
       <div class="section-head"><div class="section-title">More Items</div></div>`;
     bySection['__none__'].forEach(item => {
@@ -1087,11 +1102,11 @@ function renderMenuSections(sections, items) {
     html += '</div>';
   }
 
-  return html;
+  return { html, tabs };
 }
 
 function renderDrinks(sections, items) {
-  if (!items.length) return '';
+  if (!items.length) return { html: '', tabs: [] };
   const bySection = {};
   items.forEach(i => {
     const sid = i.drink_section_id || '__none__';
@@ -1100,12 +1115,15 @@ function renderDrinks(sections, items) {
   });
 
   let html = '';
+  const tabs = [];
   const allSections = sections.length ? sections : [{ id: '__none__', section_name: 'Drinks' }];
 
   allSections.forEach(sec => {
     const secItems = bySection[sec.id] || [];
     if (!secItems.length) return;
-    html += `<div class="section-card" id="tab-drinks-${sec.id}">
+    const sectionTabId = `tab-drinks-${sec.id}`;
+    tabs.push({ id: sectionTabId, label: `🍹 ${sec.section_name}` });
+    html += `<div class="section-card" id="${sectionTabId}">
       <div class="section-head"><div class="section-title">${sec.icon ? sec.icon + ' ' : '🍹 '}${esc(sec.section_name)}</div></div>
       ${sec.section_description ? `<div style="padding:6px 16px 10px;font-size:13px;color:var(--text-muted);">${esc(sec.section_description)}</div>` : ''}`;
     secItems.forEach(item => {
@@ -1128,7 +1146,7 @@ function renderDrinks(sections, items) {
     html += '</div>';
   });
 
-  return html;
+  return { html, tabs };
 }
 
 function renderHappyHour(entity, hhSections, hhItems, isActive) {
@@ -1387,8 +1405,8 @@ async function renderData(d) {
       live_music:   () => { if (!mods.live_music) return null; const h = renderLiveMusicBanner(d.events || []); return h ? { html: wrapModuleStyle('live_music', h) } : null; },
       specials:     () => { if (!mods.specials) return null; const h = renderSpecials(d.specials || []); return h ? { html: wrapModuleStyle('specials', h), tab: { id:'tab-specials', label:'🔥 Specials' } } : null; },
       happy_hour:   () => { if (!mods.happy_hour) return null; const h = renderHappyHour(entity, d.hh_sections||[], d.hh_items||[], hhActive); return h ? { html: wrapModuleStyle('happy_hour', h), tab: { id:'tab-hh', label:'🍺 Happy Hour' } } : null; },
-      menu:         () => { if (!mods.menu) return null; const h = renderMenuSections(d.menu_sections||[], d.menu_items||[]); return h ? { html: wrapModuleStyle('menu', h), tab: { id:`tab-menu-${(d.menu_sections||[])[0]?.id||0}`, label:'🍽️ Menu' } } : null; },
-      drinks:       () => { if (!mods.drinks) return null; const h = renderDrinks(d.drink_sections||[], d.drink_items||[]); return h ? { html: wrapModuleStyle('drinks', h), tab: { id:`tab-drinks-${(d.drink_sections||[])[0]?.id||'__none__'}`, label:'🍹 Drinks' } } : null; },
+      menu:         () => { if (!mods.menu) return null; const r = renderMenuSections(d.menu_sections||[], d.menu_items||[]); return r.html ? { html: wrapModuleStyle('menu', r.html), tabs: r.tabs } : null; },
+      drinks:       () => { if (!mods.drinks) return null; const r = renderDrinks(d.drink_sections||[], d.drink_items||[]); return r.html ? { html: wrapModuleStyle('drinks', r.html), tabs: r.tabs } : null; },
       events:       () => { if (!mods.events) return null; const h = renderEvents(d.events||[]); return h ? { html: wrapModuleStyle('events', h), tab: { id:'tab-events', label:'🎉 Events' } } : null; },
     };
 
@@ -1400,7 +1418,8 @@ async function renderData(d) {
       const result = builder();
       if (!result) return;
       blocks.push(result.html);
-      if (result.tab) tabs.push(result.tab);
+      if (result.tab)  tabs.push(result.tab);
+      if (result.tabs) tabs.push(...result.tabs);
     });
 
     if (!blocks.length) {
