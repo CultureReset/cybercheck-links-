@@ -657,19 +657,29 @@ async function fetchData() {
     const r = await fetch(`${API}/api/gcr/entity/${encodeURIComponent(SLUG)}`);
     if (!r.ok) throw new Error('Business not found');
     const d = await r.json();
-    // normalize to same shape as token/data response
-    // API returns nested: menu.sections, menu.items, drinks.sections, drinks.items, happy_hour.sections, happy_hour.items
+    // buildFullEntity returns entity fields spread directly onto the response (no nested entity key)
+    // Sections have items nested inside them — flatten to separate arrays with section_id references
+    const flattenSections = (sections, idField) => {
+      const secs = [], items = [];
+      (sections || []).forEach(sec => {
+        secs.push(sec);
+        (sec.items || []).forEach(item => items.push({ ...item, [idField]: sec.id }));
+      });
+      return { secs, items };
+    };
+    const menu   = flattenSections(d.menu_sections,        'menu_section_id');
+    const drinks = flattenSections(d.drink_sections,       'drink_section_id');
+    const hh     = flattenSections(d.happy_hour_sections,  'hh_section_id');
     return {
-      entity: d.entity,
-      specials: d.specials || [],
-      menu_sections: (d.menu && d.menu.sections) || [],
-      menu_items: (d.menu && d.menu.items) || [],
-      drink_sections: (d.drinks && d.drinks.sections) || [],
-      drink_items: (d.drinks && d.drinks.items) || [],
-      hh_sections: (d.happy_hour && d.happy_hour.sections) || [],
-      hh_items: (d.happy_hour && d.happy_hour.items) || [],
-      events: d.events || [],
-      photos: d.photos || [],
+      entity:        d,  // entity fields are spread directly on the response
+      specials:      d.specials || [],
+      menu_sections: menu.secs,   menu_items:  menu.items,
+      drink_sections: drinks.secs, drink_items: drinks.items,
+      hh_sections:   hh.secs,    hh_items:    hh.items,
+      events:        d.events || [],
+      photos:        d.photos || [],
+      sides:         d.sides || [],
+      daily_features: d.daily_features || [],
     };
   }
   if (SITE_ID) {
@@ -1279,15 +1289,41 @@ async function renderData(d) {
   try {
     const entity = d.entity || {};
 
-    // Apply custom theme if set
+    // Apply custom theme — check qr_theme (legacy) then theme (new editor field)
     if (entity.qr_theme) {
       try { applyTheme(typeof entity.qr_theme === 'string' ? JSON.parse(entity.qr_theme) : entity.qr_theme); }
       catch(e) {}
     }
-    // Also check businesses.qr_theme for site_id-based menus
-    if (!entity.qr_theme && d.qr_theme) {
+    if (entity.theme) {
+      try { applyTheme(typeof entity.theme === 'string' ? JSON.parse(entity.theme) : entity.theme); }
+      catch(e) {}
+    }
+    if (!entity.qr_theme && !entity.theme && d.qr_theme) {
       try { applyTheme(typeof d.qr_theme === 'string' ? JSON.parse(d.qr_theme) : d.qr_theme); }
       catch(e) {}
+    }
+
+    // Inject rotating sections from entity into menu/drink sections
+    const rotatingSections = entity.rotating_sections || [];
+    if (rotatingSections.length) {
+      rotatingSections.forEach(rotSec => {
+        if (!rotSec || !rotSec.name) return;
+        const activeItems = (rotSec.items || []).filter(i => i.active !== false);
+        if (!activeItems.length) return;
+        const synId = 'rot_' + (rotSec.id || rotSec.name);
+        const synSec = { id: synId, section_name: '🔄 ' + rotSec.name };
+        if (rotSec.type === 'drinks') {
+          d.drink_sections = [...(d.drink_sections || []), synSec];
+          d.drink_items = [...(d.drink_items || []), ...activeItems.map(i => ({
+            drink_section_id: synId, item_name: i.name, description: i.description || '', price: i.price || ''
+          }))];
+        } else {
+          d.menu_sections = [...(d.menu_sections || []), synSec];
+          d.menu_items = [...(d.menu_items || []), ...activeItems.map(i => ({
+            menu_section_id: synId, item_name: i.name, description: i.description || '', price: i.price || ''
+          }))];
+        }
+      });
     }
 
     // Page title
