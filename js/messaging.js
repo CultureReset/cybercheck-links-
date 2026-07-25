@@ -6,14 +6,14 @@
 // ARCHITECTURE:
 // ┌─────────────────────────────────────────────────────┐
 // │  CyberCheck Admin Dashboard                         │
-// │  ─ Assigns 2 Twilio numbers per business            │
+// │  ─ Assigns 2 SMS numbers per business                │
 // │    1. Owner Line:    owner calls/texts to control    │
 // │    2. Customer Line: customers receive SMS from this │
 // │  ─ Manages ElevenLabs API key (one for platform)    │
 // └───────┬──────────────────────────────┬──────────────┘
 //         │                              │
 // ┌───────▼──────────┐   ┌──────────────▼──────────────┐
-// │  Twilio Webhooks  │   │  Supabase Edge Functions     │
+// │  SMS Webhooks     │   │  Supabase Edge Functions     │
 // │  (inbound SMS/    │   │  ─ Send booking confirmations│
 // │   voice calls)    │   │  ─ Process photo MMS         │
 // │                   │   │  ─ Route voice to AI         │
@@ -191,7 +191,7 @@ function renderPhoneNumbers() {
   // ── Platform-assigned lines (read-only, admin assigns) ────────────────────
   html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">';
 
-  // Owner Twilio line
+  // Owner SMS line
   html += '<div style="padding:20px;background:var(--bg);border:1px solid var(--card-border);border-radius:var(--radius-lg);">';
   html += '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">';
   html += '<div style="width:36px;height:36px;border-radius:50%;background:rgba(168,85,247,0.15);display:flex;align-items:center;justify-content:center;">';
@@ -210,7 +210,7 @@ function renderPhoneNumbers() {
   }
   html += '</div>';
 
-  // Customer Twilio line
+  // Customer SMS line
   html += '<div style="padding:20px;background:var(--bg);border:1px solid var(--card-border);border-radius:var(--radius-lg);">';
   html += '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">';
   html += '<div style="width:36px;height:36px;border-radius:50%;background:rgba(34,197,94,0.15);display:flex;align-items:center;justify-content:center;">';
@@ -539,8 +539,7 @@ function insertAtCursor(editorId, text) {
 // ---- Simulated SMS send (for demo) ----
 
 function simulateBookingSms(bookingData) {
-  // In production: Supabase Edge Function calls Twilio API
-  // POST https://api.twilio.com/2010-04-01/Accounts/{SID}/Messages.json
+  // In production: Supabase Edge Function calls the configured SMS provider's API
   // Body: { To: customerPhone, From: _messagingData.customerPhone, Body: filledTemplate }
 
   if (!_messagingData.notifyCustomerOnBooking) return;

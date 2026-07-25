@@ -553,7 +553,7 @@ function sendReviewRequest(id) {
   b.reviewRequested = true;
   saveBookings();
   renderBookingsTable();
-  // In production: Twilio sends SMS with one-time review link
+  // In production: SMS provider sends a one-time review link
   // "Hi {{name}}! Thanks for your trip with Beachside Circle Boats! We'd love your feedback: https://cybercheck.app/review/{{token}}"
   toast('Review request SMS sent to ' + b.customerName + '!', 'success');
 }

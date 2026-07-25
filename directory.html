@@ -264,7 +264,7 @@ async function sendSms(entityId, cid) {
     });
     var res = await r.json();
     if (res.success)     toast('✅ SMS sent to ' + res.sent_to);
-    else if (res.url)    { copyLink(res.url); toast('Twilio not configured — link copied'); }
+    else if (res.url)    { copyLink(res.url); toast('SMS not configured — link copied'); }
     else                 toast(res.error || 'Send failed', true);
   } catch(e) { toast('Error sending SMS', true); }
   showSpinner(false);
